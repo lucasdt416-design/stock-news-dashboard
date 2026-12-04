@@ -95,7 +95,9 @@ def calculate_recency_adjustment(pub_date_str: str, pub_time_str: str) -> Tuple[
 
 # Words that start many company names, so on their own they don't identify one.
 GENERIC_FIRST_WORDS = {"THE", "U.S.", "US", "GENERAL", "AMERICAN", "UNITED", "INTERNATIONAL", "BANK", "NATIONAL",
-                       "FIRST", "TEXAS", "SOUTHERN", "UNION", "CAPITAL", "LAM", "ELI"}
+                       "FIRST", "TEXAS", "SOUTHERN", "UNION", "CAPITAL", "LAM", "ELI",
+                       # Whole names that are ordinary words: "price target", "a block of shares".
+                       "TARGET", "BLOCK", "PROGRESSIVE", "WATERS", "COHERENT", "CARRIER", "WILLIAMS"}
 NAME_WORDS = re.compile(
     r"(?<![\w.])(?:Inc|Incorporated|Corporation|Corp|Co|Company|Companies|Platforms|Holdings|Group|plc|Ltd|LLC|"
     r"N\.V|S\.A|L\.P)\.?(?!\w)|^The\s+", re.IGNORECASE)
@@ -128,6 +130,8 @@ def company_spellings(company_name: str) -> list:
     short = re.sub(r"\s+(?:and|&)$", "", re.sub(r"\s{2,}", " ", short).strip(" ,&"))
     if short.upper() in GENERIC_FIRST_WORDS:  # "The Southern Company": "Southern" alone is just a word
         short = re.sub(r"^The\s+|[\s,]*Inc\.?$", "", company_name or "").strip(" ,")
+    if short.upper() in GENERIC_FIRST_WORDS:  # "Block, Inc.": only its other names and ticker count
+        return []
     return [short] if len(short) >= 2 else []
 
 
@@ -142,6 +146,21 @@ SHORT_NAMES = {
     "PANW": ["Palo Alto Networks"], "PLTR": ["Palantir"], "PM": ["Philip Morris"], "SCHW": ["Schwab"],
     "TMO": ["Thermo Fisher"], "TMUS": ["T-Mobile"], "UBER": ["Uber"], "UNH": ["UnitedHealth"], "UPS": ["UPS"],
     "DUK": ["Duke Energy"], "WMT": ["Walmart"], "AAPL": ["Apple"], "NVDA": ["Nvidia"],
+    # The rest of the 300 largest.
+    "A": ["Agilent"], "ABNB": ["Airbnb"], "AJG": ["Gallagher"], "BDX": ["BD"], "CCL": ["Carnival"],
+    "CDNS": ["Cadence"], "CI": ["Cigna"], "CL": ["Colgate"], "CMG": ["Chipotle"], "COHR": ["Coherent Corp"],
+    "D": ["Dominion"], "DVN": ["Devon"], "ED": ["Con Edison", "ConEd"], "ELV": ["Elevance"], "EW": ["Edwards"],
+    "EXR": ["Extra Space"], "F": ["Ford"], "FANG": ["Diamondback"], "FCX": ["Freeport"], "FERG": ["Ferguson"],
+    "FIX": ["Comfort Systems"], "GWW": ["Grainger"], "HCA": ["HCA"], "HLT": ["Hilton"], "HONA": ["Honeywell"],
+    "HON": ["Honeywell"], "HOOD": ["Robinhood"], "HWM": ["Howmet"], "IDXX": ["Idexx"], "KEYS": ["Keysight"],
+    "LYV": ["Live Nation"], "MAR": ["Marriott"], "MCO": ["Moody's"], "MNST": ["Monster Beverage"],
+    "MPWR": ["Monolithic Power"], "MRSH": ["Marsh & McLennan", "Marsh"], "MSI": ["Motorola"],
+    "MTD": ["Mettler Toledo"], "NOC": ["Northrop"], "O": ["Realty Income"], "ORLY": ["O'Reilly"],
+    "OXY": ["Occidental"], "P": ["Everpure"], "PEG": ["PSEG"], "PGR": ["Progressive Corp"], "PRU": ["Prudential"],
+    "PWR": ["Quanta"], "REGN": ["Regeneron"], "ROK": ["Rockwell"], "ROP": ["Roper"], "SPG": ["Simon Property"],
+    "STX": ["Seagate"], "TGT": ["Target Corp"], "TRGP": ["Targa"], "TT": ["Trane"], "TTWO": ["Take-Two"],
+    "UAL": ["United Airlines"], "VEEV": ["Veeva"], "VLO": ["Valero"], "VRTX": ["Vertex"],
+    "VYLR": ["Vylor"], "WM": ["Waste Management"], "XEL": ["Xcel"], "XYZ": ["Block Inc", "Square", "Cash App"],
 }
 
 
@@ -149,7 +168,8 @@ def is_named(text: str, ticker: str, company_name: str) -> bool:
     """Whether text names the company. Tickers count only in capitals ("LOW", not "low")."""
     if not text:
         return False
-    if ticker and re.search(rf"(?<![A-Za-z0-9]){re.escape(ticker.upper())}(?![A-Za-z0-9])", text):
+    # A one-letter ticker ("A", "F", "O") is just a capital letter in most text, so it needs a name.
+    if ticker and len(ticker) > 1 and re.search(rf"(?<![A-Za-z0-9]){re.escape(ticker.upper())}(?![A-Za-z0-9])", text):
         return True
     names = company_spellings(company_name) + SHORT_NAMES.get((ticker or "").upper(), [])
     return any(re.search(rf"(?<![\w&]){re.escape(name)}(?![\w&])", text, re.IGNORECASE) for name in names)
