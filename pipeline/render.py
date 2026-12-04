@@ -23,6 +23,7 @@ from pipeline.moves import build_deck
 from pipeline.normalize import clean_text
 from pipeline.portfolio_page import brief_data, build_portfolio_template, portfolio_data
 from pipeline.prices import write_price_files
+from pipeline.quick import QUICK_CSS, QUICK_JS, build_compare_template, quick_data, write_quick_data
 from pipeline.persist import (
     get_all_news_items,
     get_chart_data,
@@ -2086,24 +2087,9 @@ function focusMobileSearch() {
   }
 }
 
-// Single Universal ⌘K / Ctrl+K Search Keybinding
+// ⌘K / Ctrl+K opens the command palette (pipeline/quick_ui.js), on every page.
 document.addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault();
-    const globalSearch = document.getElementById('globalSearchInput');
-    const companySearch = document.getElementById('companyStripFilter');
-    const feedSearch = document.getElementById('searchInput');
-    if (globalSearch) {
-      globalSearch.focus();
-      if (typeof openSearchDropdown === 'function') openSearchDropdown();
-    } else if (companySearch) {
-          companySearch.focus();
-    } else if (feedSearch) {
-      feedSearch.focus();
-    } else {
-      window.location.href = 'index.html#globalSearchBox';
-    }
-  } else if (e.key === 'Escape') {
+  if (e.key === 'Escape') {
     closeMobileNav();
     if (typeof closeSearchDropdown === 'function') closeSearchDropdown();
   }
@@ -2594,8 +2580,13 @@ window.addEventListener('storage', e => {
 """
 
 
+# The command palette, keyboard shortcuts, Send to and the Home digest (pipeline/quick.py) are on every page.
+SHARED_CSS += QUICK_CSS
+SHARED_MOBILE_JS += QUICK_JS
+
 # Your portfolio (site/portfolio.html) is put together in pipeline/portfolio_page.py from these shared pieces.
 PORTFOLIO_TEMPLATE = build_portfolio_template(SHARED_CSS, NAVIGATION_LAYOUT_HTML, SHARED_MOBILE_JS, THEME_BOOT_JS)
+COMPARE_TEMPLATE = build_compare_template(SHARED_CSS, NAVIGATION_LAYOUT_HTML, SHARED_MOBILE_JS, THEME_BOOT_JS)
 
 
 # ==============================================================================
@@ -5404,8 +5395,9 @@ ABOUT_TEMPLATE = """<!DOCTYPE html>
         <h2 id="aboutPrivacy">Your privacy</h2>
         <p><strong>We don't collect anything about you.</strong> There are no accounts, no cookies, no analytics or tracking, and no ads.</p>
         <ul>
-          <li><strong>Your choices stay in this browser.</strong> The companies you follow, what you've read (if learning is on in <a href="settings.html">Your feed</a>), your theme and the companies you viewed recently are kept only on this device. They're never sent to us or anyone else. You can clear them in Your feed with “Forget what I read” or “Start over”.</li>
+          <li><strong>Your choices stay in this browser.</strong> The companies you follow, what you've read (if learning is on in <a href="settings.html">Your feed</a>), your theme, the companies you viewed recently, the page you were last on (so Home can take you back), the tab you last opened on a company page and where you last used Send to are kept only on this device. They're never sent to us or anyone else. You can clear them in Your feed with “Forget what I read” or “Start over”.</li>
           <li><strong>The setup link</strong> carries only the companies and sectors you follow, and only goes where you send it.</li>
+          <li><strong>Send to</strong> builds its text in your browser from one file that is the same for everyone. It goes only to the app you pick: your clipboard, your email app, the share sheet or a file. Nothing passes through us.</li>
           <li><strong>A few services see what any website involves.</strong> Cloudflare hosts the site, so like any host it receives your IP address and the pages you open. On the Analytics and company pages, the chart library comes from jsDelivr, which also receives your IP address.</li>
           <li><strong>Your portfolio stays in this browser too.</strong> The stocks you hold, how many shares, what you paid and when are kept only on this device, along with the prices fetched for them and the day you last marked the Briefing read, and are never sent to us. The Briefing’s stories come from one file that is the same for everyone, and are matched to your holdings in your browser. “Remove everything” on <a href="portfolio.html">Your portfolio</a> clears them. To price a stock we don't list, its ticker (not how much you hold) is sent to our own server, which asks Yahoo Finance for its prices and Finnhub for its sector. That does show our server which tickers were asked about, though not by whom: it keeps no record, and your IP address is held briefly in memory only to stop overuse.</li>
           <li><strong>Looking up a ticker that isn't listed</strong> sends what you typed, and nothing about you, to Finnhub to find it. Your IP address is held briefly in memory to stop the lookup being overused, and isn't stored.</li>
@@ -7715,6 +7707,7 @@ def render_dashboard(
         ("settings.html", SETTINGS_TEMPLATE, "settings"),
         ("portfolio.html", PORTFOLIO_TEMPLATE, "portfolio"),
         ("about.html", ABOUT_TEMPLATE, "about"),
+        ("compare.html", COMPARE_TEMPLATE, "company"),
     ]
 
     policies: Dict[str, str] = {}
@@ -7760,6 +7753,11 @@ def render_dashboard(
     with open(os.path.join(site_dir, "data", "brief.json"), "w", encoding="utf-8") as f:
         json.dump(brief_data(feed_items, get_forthcoming_calendar(limit=1000, db_path=db_path), moves_deck,
                              generated.strftime("%Y-%m-%d")), f, separators=(",", ":"))
+
+    # Each company's price, results, dates and top stories, for Send to, Compare and the Home digest.
+    write_quick_data(site_dir, quick_data(enriched_watchlist, stories,
+                                          get_forthcoming_calendar(limit=1000, db_path=db_path), perf_companies,
+                                          _latest_results, _event_kind, _safe_url))
 
     # Long price history for the portfolio page, as static files read from the database.
     logger.info("Wrote price history for %d tickers", write_price_files(site_dir, db_path))

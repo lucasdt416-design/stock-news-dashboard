@@ -40,9 +40,13 @@ def test_the_privacy_note_matches_the_code():
     keys = set(re.findall(r"stockpulse_[a-z_]+", code))
     assert keys <= {"stockpulse_follow", "stockpulse_reading", "stockpulse_theme", "stockpulse_recently_viewed",
                     "stockpulse_last_visit", "stockpulse_prev_visit", "stockpulse_probe",
-                    "stockpulse_portfolio", "stockpulse_prices", "stockpulse_brief_seen"}, keys - {"x"}
+                    "stockpulse_portfolio", "stockpulse_prices", "stockpulse_brief_seen",
+                    # Quick actions (pipeline/quick_ui.js)
+                    "stockpulse_resume", "stockpulse_restore", "stockpulse_company_tab", "stockpulse_send_last",
+                    "stockpulse_lookup"}, keys - {"x"}
     for words in ("companies you follow", "what you've read", "your theme", "viewed recently",
-                  "stocks you hold", "prices fetched for them", "last marked the Briefing read"):
+                  "stocks you hold", "prices fetched for them", "last marked the Briefing read",
+                  "the page you were last on", "the tab you last opened", "where you last used Send to"):
         assert words in ABOUT_TEMPLATE, words
 
 

@@ -110,6 +110,9 @@ def test_rendered_site_contains_only_intended_files():
             if path == Path(site) / "data" / "brief.json":
                 # The portfolio Briefing's stories and dates: the same for everyone, no holdings.
                 continue
+            if path == Path(site) / "data" / "quick.json":
+                # Send to, Compare and the Home digest: each company's facts, the same for everyone.
+                continue
             assert path.suffix in {".html", ".woff2", ""}, path.name
             assert path.suffix or path.name == "_headers", path.name
             assert not re.search(r"\.(db|sqlite|env|map|log|bak)$", path.name)
