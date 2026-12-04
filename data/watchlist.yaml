@@ -887,6 +887,8 @@ tickers:
   - symbol: SO
     name: "The Southern Company"
     cik: "0000092122"
+    ir_feed_url: "https://investor.southerncompany.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.southerncompany.com"
     sector: utilities_power
     themes: [electricity_demand]
     competitors: [DUK, NEE, D]
@@ -1008,12 +1010,16 @@ tickers:
     name: "Analog Devices"
     cik: "0000006281"
     sector: semiconductors
+    key_suppliers: [TSMC]
     competitors: [QCOM, TXN, INTC]
 
   - symbol: KLAC
     name: "KLA Corporation"
     cik: "0000319201"
+    ir_feed_url: "https://ir.kla.com/news-events/press-releases/rss"
+    ir_page_url: "https://ir.kla.com"
     sector: semiconductors
+    key_customers: [TSMC, Samsung, INTC]
     competitors: [LRCX, AMAT, TER]
 
   - symbol: TJX
@@ -1025,12 +1031,16 @@ tickers:
   - symbol: CB
     name: "Chubb"
     cik: "0000896159"
+    ir_feed_url: "https://investors.chubb.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.chubb.com"
     sector: financial_insurance
     competitors: [PGR, TRV, ALL]
 
   - symbol: PGR
     name: "The Progressive Corporation"
     cik: "0000080661"
+    ir_feed_url: "https://investor.progressive.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.progressive.com"
     sector: financial_insurance
     competitors: [CB, TRV, ALL]
 
@@ -1043,13 +1053,19 @@ tickers:
   - symbol: SPGI
     name: "S&P Global"
     cik: "0000064040"
+    ir_feed_url: "https://investor.spglobal.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.spglobal.com"
     sector: financial_investment_banking
     competitors: [CME, ICE, MCO]
 
   - symbol: MCK
     name: "McKesson"
     cik: "0000927653"
+    ir_feed_url: "https://investor.mckesson.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.mckesson.com"
     sector: healthcare_services
+    key_customers: [CVS]
+    key_suppliers: [JNJ, PFE, ABBV]
     competitors: [COR, CAH]
 
   - symbol: ETN
@@ -1061,6 +1077,8 @@ tickers:
   - symbol: ADP
     name: "Automatic Data Processing"
     cik: "0000008670"
+    ir_feed_url: "https://investors.adp.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.adp.com"
     sector: industrials_services
     competitors: [PAYX, WM]
 
@@ -1073,12 +1091,17 @@ tickers:
   - symbol: PLD
     name: "Prologis"
     cik: "0001045609"
+    ir_feed_url: "https://ir.prologis.com/news-events/press-releases/rss"
+    ir_page_url: "https://ir.prologis.com"
     sector: real_estate_reit
+    key_customers: [AMZN]
     competitors: [EQIX, WELL]
 
   - symbol: APP
     name: "AppLovin"
     cik: "0001751008"
+    ir_feed_url: "https://investors.applovin.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.applovin.com"
     sector: social_media_digital_ads
     competitors: [META, GOOGL]
 
@@ -1091,18 +1114,26 @@ tickers:
   - symbol: MRVL
     name: "Marvell Technology"
     cik: "0001835632"
+    ir_feed_url: "https://investor.marvell.com/news-events/press-releases/rss"
+    ir_page_url: "https://investor.marvell.com"
     sector: semiconductors
+    key_customers: [AMZN, MSFT]
+    key_suppliers: [TSMC]
     competitors: [QCOM, ADI, TXN]
 
   - symbol: PH
     name: "Parker Hannifin"
     cik: "0000076334"
+    ir_feed_url: "https://investors.parker.com/news-events/press-releases/rss"
+    ir_page_url: "https://investors.parker.com"
     sector: industrials_machinery
     competitors: [ITW, GWW]
 
   - symbol: STX
     name: "Seagate Technology"
     cik: "0001137789"
+    ir_feed_url: "https://investors.seagate.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.seagate.com"
     sector: tech_hardware
     competitors: [WDC, SNDK, DELL]
 
@@ -1115,6 +1146,8 @@ tickers:
   - symbol: ABNB
     name: "Airbnb"
     cik: "0001559720"
+    ir_feed_url: "https://investors.airbnb.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.airbnb.com"
     sector: consumer_goods_travel
     competitors: [MAR, BKNG, RCL]
 
@@ -1127,12 +1160,16 @@ tickers:
   - symbol: HCA
     name: "HCA Healthcare"
     cik: "0000860730"
+    ir_feed_url: "https://investor.hcahealthcare.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.hcahealthcare.com"
     sector: healthcare_services
     competitors: [CVS, MCK]
 
   - symbol: NEM
     name: "Newmont"
     cik: "0001164727"
+    ir_feed_url: "https://investors.newmont.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.newmont.com"
     sector: materials_mining
     competitors: [FCX, ECL]
 
@@ -1151,6 +1188,8 @@ tickers:
   - symbol: EQIX
     name: "Equinix"
     cik: "0001101239"
+    ir_feed_url: "https://investor.equinix.com/news-events/press-releases/rss"
+    ir_page_url: "https://investor.equinix.com"
     sector: real_estate_reit
     competitors: [DLR, PLD]
 
@@ -1164,6 +1203,7 @@ tickers:
     name: "Regeneron Pharmaceuticals"
     cik: "0000872589"
     sector: healthcare_pharmaceuticals
+    key_customers: [MCK, COR, CAH]
     competitors: [VRTX, MRNA, GILD]
 
   - symbol: ICE
@@ -1175,6 +1215,8 @@ tickers:
   - symbol: PSX
     name: "Phillips 66"
     cik: "0001534701"
+    ir_feed_url: "https://investor.phillips66.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.phillips66.com"
     sector: energy_oil_gas
     competitors: [VLO, MPC]
 
@@ -1211,6 +1253,8 @@ tickers:
   - symbol: WAT
     name: "Waters Corporation"
     cik: "0001000697"
+    ir_feed_url: "https://ir.waters.com/rss/pressrelease.aspx"
+    ir_page_url: "https://ir.waters.com"
     sector: healthcare_life_sciences
     competitors: [DHR, TMO, A]
 
@@ -1229,24 +1273,32 @@ tickers:
   - symbol: ELV
     name: "Elevance Health"
     cik: "0001156039"
+    ir_feed_url: "https://ir.elevancehealth.com/rss/pressrelease.aspx"
+    ir_page_url: "https://ir.elevancehealth.com"
     sector: healthcare_managed_care
     competitors: [HUM, UNH, CNC]
 
   - symbol: PNC
     name: "PNC Financial Services"
     cik: "0000713676"
+    ir_feed_url: "https://investor.pnc.com/news-events/financial-press-releases/rss"
+    ir_page_url: "https://investor.pnc.com"
     sector: financial_banking
     competitors: [USB, TFC, C]
 
   - symbol: TT
     name: "Trane Technologies"
     cik: "0001466258"
+    ir_feed_url: "https://investors.tranetechnologies.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.tranetechnologies.com"
     sector: industrials_construction
     competitors: [JCI, CARR]
 
   - symbol: PWR
     name: "Quanta Services"
     cik: "0001050915"
+    ir_feed_url: "https://investors.quantaservices.com/news-events/press-releases/rss"
+    ir_page_url: "https://investors.quantaservices.com"
     sector: industrials_construction
     competitors: [FIX, TT]
 
@@ -1254,47 +1306,62 @@ tickers:
     name: "Constellation Energy"
     cik: "0001868275"
     sector: utilities_power
+    key_customers: [MSFT, META]
     competitors: [AEP, DUK, SO]
 
   - symbol: HWM
     name: "Howmet Aerospace"
     cik: "0000004281"
     sector: aerospace_defense
+    key_customers: [BA, Airbus, GE]
     competitors: [NOC, GD, TDG]
 
   - symbol: ECL
     name: "Ecolab"
     cik: "0000031462"
+    ir_feed_url: "https://investor.ecolab.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.ecolab.com"
     sector: materials_chemicals
     competitors: [SHW, APD]
 
   - symbol: SHW
     name: "Sherwin-Williams"
     cik: "0000089800"
+    ir_feed_url: "https://investors.sherwin-williams.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.sherwin-williams.com"
     sector: materials_chemicals
     competitors: [ECL, APD]
 
   - symbol: GLW
     name: "Corning Inc."
     cik: "0000024741"
+    ir_feed_url: "https://investor.corning.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.corning.com"
     sector: tech_hardware
+    key_customers: [AAPL, VZ]
     competitors: [APH, COHR]
 
   - symbol: TRV
     name: "The Travelers Companies"
     cik: "0000086312"
+    ir_feed_url: "https://investor.travelers.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.travelers.com"
     sector: financial_insurance
     competitors: [ALL, PGR, CB]
 
   - symbol: MCO
     name: "Moody's Corporation"
     cik: "0001059556"
+    ir_feed_url: "https://ir.moodys.com/rss/pressrelease.aspx"
+    ir_page_url: "https://ir.moodys.com"
     sector: financial_investment_banking
     competitors: [ICE, CME, NDAQ]
 
   - symbol: WMB
     name: "The Williams Companies"
     cik: "0000107263"
+    ir_feed_url: "https://www.williams.com/feed/"
+    ir_page_url: "https://www.williams.com"
     sector: energy_oil_gas
     competitors: [KMI, TRGP, OKE]
 
@@ -1307,6 +1374,8 @@ tickers:
   - symbol: HLT
     name: "Hilton Worldwide"
     cik: "0001585689"
+    ir_feed_url: "https://ir.hilton.com/news-events/investor-news/rss"
+    ir_page_url: "https://ir.hilton.com"
     sector: consumer_goods_travel
     competitors: [RCL, ABNB, MAR]
 
@@ -1326,23 +1395,30 @@ tickers:
     name: "Colgate-Palmolive"
     cik: "0000021665"
     sector: consumer_staples_household
+    key_customers: [WMT]
     competitors: [KMB, EL]
 
   - symbol: JCI
     name: "Johnson Controls"
     cik: "0000833444"
+    ir_feed_url: "https://investors.johnsoncontrols.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.johnsoncontrols.com"
     sector: industrials_construction
     competitors: [TT, CARR]
 
   - symbol: ITW
     name: "Illinois Tool Works"
     cik: "0000049826"
+    ir_feed_url: "https://investor.itw.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.itw.com"
     sector: industrials_machinery
     competitors: [GWW, PH]
 
   - symbol: CDNS
     name: "Cadence Design Systems"
     cik: "0000813672"
+    ir_feed_url: "https://investor.cadence.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.cadence.com"
     sector: software_cloud
     competitors: [SNPS, INTU, ADBE]
 
@@ -1355,6 +1431,8 @@ tickers:
   - symbol: SNPS
     name: "Synopsys"
     cik: "0000883241"
+    ir_feed_url: "https://investor.synopsys.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.synopsys.com"
     sector: software_cloud
     competitors: [CDNS, INTU, ADBE]
 
@@ -1362,6 +1440,7 @@ tickers:
     name: "Northrop Grumman"
     cik: "0001133421"
     sector: aerospace_defense
+    key_customers: [US Department of Defense]
     competitors: [HWM, TDG, GD]
 
   - symbol: RSG
@@ -1391,6 +1470,8 @@ tickers:
   - symbol: AJG
     name: "Arthur J. Gallagher & Co."
     cik: "0000354190"
+    ir_feed_url: "https://investor.ajg.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investor.ajg.com"
     sector: financial_insurance
     competitors: [AON, MRSH]
 
@@ -1409,6 +1490,8 @@ tickers:
   - symbol: CVNA
     name: "Carvana"
     cik: "0001690820"
+    ir_feed_url: "https://investors.carvana.com/rss/news-releases.xml"
+    ir_page_url: "https://investors.carvana.com"
     sector: retail_general
     competitors: [ORLY, AZO]
 
@@ -1434,11 +1517,14 @@ tickers:
     name: "SLB N.V."
     cik: "0000087347"
     sector: energy_oil_gas
+    key_customers: [XOM, CVX]
     competitors: [BKR, KMI]
 
   - symbol: KMI
     name: "Kinder Morgan"
     cik: "0001506307"
+    ir_feed_url: "https://ir.kindermorgan.com/rss/pressrelease.aspx"
+    ir_page_url: "https://ir.kindermorgan.com"
     sector: energy_oil_gas
     competitors: [TRGP, WMB, OKE]
 
@@ -1451,6 +1537,8 @@ tickers:
   - symbol: DASH
     name: "DoorDash"
     cik: "0001792789"
+    ir_feed_url: "https://ir.doordash.com/rss/pressrelease.aspx"
+    ir_page_url: "https://ir.doordash.com"
     sector: consumer_goods_leisure
     competitors: [GM, ROST]
 
@@ -1475,6 +1563,8 @@ tickers:
   - symbol: APO
     name: "Apollo Global Management"
     cik: "0001858681"
+    ir_feed_url: "https://ir.apollo.com/news-events/press-releases/rss"
+    ir_page_url: "https://ir.apollo.com"
     sector: financial_investment_banking
     competitors: [KKR, BX, BNY]
 
@@ -1482,12 +1572,15 @@ tickers:
     name: "Kimberly-Clark"
     cik: "0000055785"
     sector: consumer_staples_household
+    key_customers: [WMT]
     competitors: [CL, EL]
 
   - symbol: COR
     name: "Cencora"
     cik: "0001140859"
     sector: healthcare_services
+    key_customers: [CI]
+    key_suppliers: [JNJ, ABBV]
     competitors: [CAH, MCK]
 
   - symbol: VRT
@@ -1506,11 +1599,15 @@ tickers:
     name: "Cardinal Health"
     cik: "0000721371"
     sector: healthcare_services
+    key_customers: [CVS]
+    key_suppliers: [JNJ, PFE, ABBV]
     competitors: [COR, MCK]
 
   - symbol: AFL
     name: "Aflac"
     cik: "0000004977"
+    ir_feed_url: "https://investors.aflac.com/rss/pressrelease.aspx"
+    ir_page_url: "https://investors.aflac.com"
     sector: financial_insurance
     competitors: [MET, PRU]
 
@@ -1524,6 +1621,7 @@ tickers:
     name: "TransDigm Group"
     cik: "0001260221"
     sector: aerospace_defense
+    key_customers: [BA, Airbus]
     competitors: [NOC, HONA, LHX]
 
   - symbol: BSX
@@ -1560,11 +1658,14 @@ tickers:
     name: "NXP Semiconductors"
     cik: "0001413447"
     sector: semiconductors
+    key_suppliers: [TSMC]
     competitors: [MPWR, MRVL, QCOM]
 
   - symbol: CRH
     name: "CRH plc"
     cik: "0000849395"
+    ir_feed_url: "https://www.crh.com/category/media/press-releases/feed/"
+    ir_page_url: "https://www.crh.com"
     sector: materials_building
     competitors: [MLM, VMC]
 
@@ -1589,6 +1690,8 @@ tickers:
   - symbol: BDX
     name: "Becton Dickinson"
     cik: "0000010795"
+    ir_feed_url: "https://investors.bd.com/news-events/press-releases/rss"
+    ir_page_url: "https://investors.bd.com"
     sector: healthcare_medical_devices
     competitors: [EW, BSX, IDXX]
 
@@ -1608,6 +1711,7 @@ tickers:
     name: "Datadog"
     cik: "0001561550"
     sector: software_cloud
+    key_suppliers: [AMZN]
     competitors: [ADSK, INTU, SNPS]
 
   - symbol: HOOD
@@ -1620,18 +1724,23 @@ tickers:
     name: "Monolithic Power Systems"
     cik: "0001280452"
     sector: semiconductors
+    key_suppliers: [TSMC]
     competitors: [NXPI, MRVL, QCOM]
 
   - symbol: CMI
     name: "Cummins"
     cik: "0000026172"
+    ir_feed_url: "https://investor.cummins.com/news/rss"
+    ir_page_url: "https://investor.cummins.com"
     sector: industrials_machinery
+    key_customers: [PCAR]
     competitors: [PCAR, WAB, CAT]
 
   - symbol: O
     name: "Realty Income"
     cik: "0000726728"
     sector: real_estate_reit
+    key_customers: [Dollar General, Dollar Tree, 7-Eleven]
     competitors: [SPG, PSA]
 
   - symbol: TFC
@@ -1644,6 +1753,7 @@ tickers:
     name: "Hewlett Packard Enterprise"
     cik: "0001645590"
     sector: tech_hardware
+    key_suppliers: [NVDA, AMD, INTC]
     competitors: [SNDK, NTAP, P]
 
   - symbol: NUE
@@ -1662,24 +1772,32 @@ tickers:
     name: "PACCAR"
     cik: "0000075362"
     sector: industrials_machinery
+    key_suppliers: [CMI]
     competitors: [CMI, WAB, CAT]
 
   - symbol: IDXX
     name: "IDEXX Laboratories"
     cik: "0000874716"
+    ir_feed_url: "https://ir.idexx.com/news-events/press-releases/rss"
+    ir_page_url: "https://ir.idexx.com"
     sector: healthcare_medical_devices
     competitors: [BDX, EW, BSX]
 
   - symbol: OKE
     name: "ONEOK"
     cik: "0001039684"
+    ir_feed_url: "https://ir.oneok.com/rss"
+    ir_page_url: "https://ir.oneok.com"
     sector: energy_oil_gas
     competitors: [TRGP, KMI, WMB]
 
   - symbol: DAL
     name: "Delta Air Lines"
     cik: "0000027904"
+    ir_feed_url: "https://news.delta.com/rss.xml"
+    ir_page_url: "https://news.delta.com"
     sector: industrials_transport
+    key_suppliers: [Airbus, BA]
     competitors: [UAL, NSC]
 
   - symbol: AZO
@@ -1691,6 +1809,8 @@ tickers:
   - symbol: GRMN
     name: "Garmin"
     cik: "0001121788"
+    ir_feed_url: "https://www.garmin.com/en-US/newsroom/feed/"
+    ir_page_url: "https://www.garmin.com"
     sector: tech_hardware
     competitors: [HPE, TEL]
 
@@ -1709,12 +1829,16 @@ tickers:
   - symbol: XEL
     name: "Xcel Energy"
     cik: "0000072903"
+    ir_feed_url: "https://newsroom.xcelenergy.com/rss.xml"
+    ir_page_url: "https://newsroom.xcelenergy.com"
     sector: utilities_power
     competitors: [SRE, D, ED]
 
   - symbol: EBAY
     name: "eBay Inc."
     cik: "0001065088"
+    ir_feed_url: "https://www.ebayinc.com/stories/news/rss/"
+    ir_page_url: "https://www.ebayinc.com"
     sector: retail_ecommerce
     competitors: [AMZN, GRMN]
 
@@ -1727,12 +1851,16 @@ tickers:
   - symbol: SRE
     name: "Sempra"
     cik: "0001032208"
+    ir_feed_url: "https://www.sempra.com/rss.xml"
+    ir_page_url: "https://www.sempra.com"
     sector: utilities_power
     competitors: [XEL, ED, D]
 
   - symbol: KDP
     name: "Keurig Dr Pepper"
     cik: "0001418135"
+    ir_feed_url: "https://www.keurigdrpepper.com/rss"
+    ir_page_url: "https://www.keurigdrpepper.com"
     sector: consumer_staples_beverages
     competitors: [MNST, PEP, KO]
 
@@ -1745,6 +1873,8 @@ tickers:
   - symbol: NKE
     name: "Nike, Inc."
     cik: "0000320187"
+    ir_feed_url: "https://investors.nike.com/news-events/press-releases/rss"
+    ir_page_url: "https://investors.nike.com"
     sector: consumer_goods_apparel
     competitors: [EBAY, GRMN]
 
@@ -1764,6 +1894,7 @@ tickers:
     name: "Honeywell Aerospace"
     cik: "0002089271"
     sector: aerospace_defense
+    key_customers: [BA, Airbus]
     competitors: [LHX, TDG, NOC]
 
   - symbol: DVN
@@ -1793,7 +1924,10 @@ tickers:
   - symbol: LHX
     name: "L3Harris"
     cik: "0000202058"
+    ir_feed_url: "https://www.l3harris.com/rss.xml"
+    ir_page_url: "https://www.l3harris.com"
     sector: aerospace_defense
+    key_customers: [US Department of Defense]
     competitors: [HONA, TDG, NOC]
 
   - symbol: VTR
@@ -1836,6 +1970,7 @@ tickers:
     name: "Ford Motor Company"
     cik: "0000037996"
     sector: consumer_goods_autos
+    key_suppliers: [LG Energy Solution]
     competitors: [GM, TSLA]
 
   - symbol: KEYS
@@ -1848,6 +1983,7 @@ tickers:
     name: "Baker Hughes"
     cik: "0001701605"
     sector: energy_oil_gas
+    key_customers: [XOM, CVX]
     competitors: [SLB, DVN]
 
   - symbol: ED
@@ -1896,6 +2032,7 @@ tickers:
     name: "Bloom Energy"
     cik: "0001664703"
     sector: industrials_electrical
+    key_customers: [AEP, ORCL]
     competitors: [ROK, AME, VRT]
 
   - symbol: WDAY
@@ -1949,12 +2086,16 @@ tickers:
   - symbol: PRU
     name: "Prudential Financial"
     cik: "0001137774"
+    ir_feed_url: "https://investor.prudential.com/news/rss"
+    ir_page_url: "https://investor.prudential.com"
     sector: financial_insurance
     competitors: [MET, AFL]
 
   - symbol: PAYX
     name: "Paychex"
     cik: "0000723531"
+    ir_feed_url: "https://investor.paychex.com/news-events/press-releases/rss"
+    ir_page_url: "https://investor.paychex.com"
     sector: industrials_services
     competitors: [ADP, RSG]
 
@@ -1967,7 +2108,10 @@ tickers:
   - symbol: TTWO
     name: "Take-Two Interactive"
     cik: "0000946581"
+    ir_feed_url: "https://ir.take2games.com/rss/news-releases.xml"
+    ir_page_url: "https://ir.take2games.com"
     sector: entertainment_media
+    key_customers: [Sony, MSFT]
     competitors: [LYV, SKYD]
 
   - symbol: VST
@@ -2027,6 +2171,8 @@ tickers:
   - symbol: CBRE
     name: "CBRE Group"
     cik: "0001138118"
+    ir_feed_url: "https://ir.cbre.com/press-releases/rss"
+    ir_page_url: "https://ir.cbre.com"
     sector: real_estate
     competitors: [CCI, EXR]
 
@@ -2070,12 +2216,14 @@ tickers:
     name: "The Hershey Company"
     cik: "0000047111"
     sector: consumer_staples_food
+    key_customers: [WMT]
     competitors: [MDLZ, SYY]
 
   - symbol: CCI
     name: "Crown Castle"
     cik: "0001051470"
     sector: real_estate_reit
+    key_customers: [TMUS, VZ, T]
     competitors: [AMT, EXR]
 
   - symbol: VMC
@@ -2087,6 +2235,8 @@ tickers:
   - symbol: ODFL
     name: "Old Dominion Freight Line"
     cik: "0000878927"
+    ir_feed_url: "https://ir.odfl.com/news-events/press-releases/rss"
+    ir_page_url: "https://ir.odfl.com"
     sector: industrials_transport
     competitors: [UAL, DAL]
 
@@ -2094,6 +2244,7 @@ tickers:
     name: "Okta, Inc."
     cik: "0001660134"
     sector: software_cloud
+    key_suppliers: [AMZN]
     competitors: [WDAY, ADSK, DDOG]
 
   - symbol: CIEN
@@ -2111,6 +2262,8 @@ tickers:
   - symbol: RMD
     name: "ResMed"
     cik: "0000943819"
+    ir_feed_url: "https://investor.resmed.com/news-events/press-releases/rss"
+    ir_page_url: "https://investor.resmed.com"
     sector: healthcare_medical_devices
     competitors: [GEHC, IDXX, BDX]
 
@@ -2118,6 +2271,7 @@ tickers:
     name: "United Airlines Holdings"
     cik: "0000100517"
     sector: industrials_transport
+    key_suppliers: [BA, Airbus]
     competitors: [DAL, ODFL]
 
   - symbol: EXR
@@ -2141,6 +2295,8 @@ tickers:
   - symbol: TER
     name: "Teradyne"
     cik: "0000097210"
+    ir_feed_url: "https://investors.teradyne.com/news-events/press-releases/rss"
+    ir_page_url: "https://investors.teradyne.com"
     sector: semiconductors
     competitors: [KLAC, LRCX, AMAT]
 
