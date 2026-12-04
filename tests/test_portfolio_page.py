@@ -91,7 +91,7 @@ def test_the_page_is_in_the_menu_the_phone_tab_bar_and_on_home(tmp_path):
 
 
 def test_the_menu_marks_the_page_as_open(page):
-    assert re.search(r'<a href="portfolio\.html" class="nav-link active"', page)
+    assert re.search(r'<a href="portfolio\.html" class="nav-link[a-z -]* active"', page)
     assert re.search(r'<a href="portfolio\.html" class="mobile-tab-link active"', page)
 
 

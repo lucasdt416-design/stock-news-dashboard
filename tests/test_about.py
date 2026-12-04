@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlparse
 
 from pipeline.db import init_db
-from pipeline.render import ABOUT_TEMPLATE, CHART_JS_URL, NAVIGATION_LAYOUT_HTML, SHARED_MOBILE_JS, render_dashboard
+from pipeline.render import ABOUT_TEMPLATE, NAVIGATION_LAYOUT_HTML, SHARED_MOBILE_JS, render_dashboard
 
 
 def _templates():
@@ -32,7 +32,7 @@ def test_the_privacy_note_matches_the_code():
     for tracker in ("googletagmanager", "google-analytics", "plausible", "segment.com", "facebook.net"):
         assert tracker not in code, tracker
     # Every outside host a page can load from is named on the About page.
-    hosts = {urlparse(u).netloc for u in re.findall(r'src="(https://[^"]+)"', code)} | {urlparse(CHART_JS_URL).netloc}
+    hosts = {urlparse(u).netloc for u in re.findall(r'src="(https://[^"]+)"', code)}
     named = {"cdn.jsdelivr.net": "jsDelivr"}
     for host in hosts:
         assert named.get(host) and named[host] in ABOUT_TEMPLATE, host

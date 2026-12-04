@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import re
+import shutil
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
@@ -35,7 +36,13 @@ from pipeline.persist import (
 
 logger = logging.getLogger(__name__)
 
-CHART_JS_URL = "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+# Chart.js is served from the site itself, so charts still draw where a CDN is blocked and no
+# outside host sees who opens a chart page. The file is copied into site/ on each render.
+CHART_JS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "chart-4.4.7.umd.min.js")
+CHART_JS_URL = "vendor/chart-4.4.7.umd.min.js"
+with open(CHART_JS_FILE, "rb") as _chart_js:
+    CHART_JS_INTEGRITY = "sha384-" + base64.b64encode(hashlib.sha384(_chart_js.read()).digest()).decode("ascii")
+CHART_JS_TAG_ATTRS = f'"{CHART_JS_URL}" integrity="{CHART_JS_INTEGRITY}" crossorigin="anonymous"'
 SAFE_URL_PATTERN = re.compile(r"https?://[^\s\x00-\x1f\x7f\"'<>`]+", re.IGNORECASE)
 # Code blocks only: a <script type="application/json"> holds data, which the browser never runs.
 INLINE_SCRIPT_PATTERN = re.compile(r"<script(?![^>]*\b(?:src|type)=)[^>]*>(.*?)</script>", re.DOTALL)
@@ -1094,34 +1101,8 @@ SHARED_CSS = """
     .fp-indicator { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; color: var(--text-secondary); }
     .fp-indicator-value { font-size: 0.82rem; color: var(--text-primary); white-space: nowrap; }
 
-    /* Home: search bar orbited by the watchlist. The sidebar becomes a top bar here only. */
-    .page-home .app-layout { display: block; }
+    /* Home: search bar orbited by the watchlist, beside the same sidebar as every other page. */
     .page-home .app-main { max-width: none; padding: 0 !important; }
-
-    @media (min-width: 1025px) {
-      .page-home .app-sidebar {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        width: auto;
-        min-width: 0;
-        max-width: none;
-        height: auto;
-        flex-direction: row;
-        align-items: center;
-        gap: 2rem;
-        padding: 1.1rem 2rem;
-        background: transparent;
-        border: 0;
-        overflow: visible;
-      }
-      .page-home .sidebar-head { margin: 0; }
-      .page-home .sidebar-nav { flex-direction: row; gap: 1.5rem; flex: 1; }
-      .page-home .nav-link { gap: 0.4rem; }
-      .page-home .sidebar-footer { display: flex; align-items: center; gap: 1.25rem; margin: 0; padding: 0; }
-      .page-home .theme-toggle { margin: 0; }
-    }
 
     @media (max-width: 1024px) {
       .page-home .mobile-top-header { background: transparent; border: 0; position: absolute; width: 100%; }
@@ -1744,7 +1725,7 @@ SHARED_CSS = """
     .new-badge[hidden] { display: none; }
 
     /* ---- Home tabs, above the welcome like Reels ---- */
-    .orbit-hero .hero-tabs { position: relative; z-index: 70; margin: 5.5rem 0 0; border-bottom: none; gap: 1.5rem; }
+    .orbit-hero .hero-tabs { position: relative; z-index: 70; margin: 3rem 0 0; border-bottom: none; gap: 1.5rem; }
     .orbit-hero .hero-tabs .view-tab { min-height: 40px; padding: 0.35rem 0.1rem; font-size: 1rem; }
     .orbit-hero .hero-tabs + .hero-copy { padding-top: clamp(1.75rem, 6vh, 3.75rem); }
     .hero-since { margin: 0.5rem 0 0; font-size: 0.92rem; color: var(--text-secondary); pointer-events: auto; }
@@ -1829,10 +1810,13 @@ SHARED_CSS = """
     .brand-mark rect { fill: var(--text-primary); }
     .brand-mark path { fill: none; stroke: var(--bg-base); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .app-main { margin: 0 auto; }
-    body:not(.page-home) .sidebar-nav { gap: 0.15rem; margin-top: 0.5rem; }
-    body:not(.page-home) .nav-link { padding: 0.45rem 0.7rem; margin: 0 -0.7rem; border-radius: 8px; }
-    body:not(.page-home) .nav-link:hover { background: var(--bg-hover); }
-    body:not(.page-home) .nav-link.active { background: var(--bg-surface-elevated); }
+    .sidebar-nav { gap: 0.15rem; margin-top: 0.5rem; }
+    .nav-link { padding: 0.45rem 0.7rem; margin: 0 -0.7rem; border-radius: 8px; }
+    .nav-link:hover { background: var(--bg-hover); }
+    .nav-link.active { background: var(--bg-surface-elevated); }
+    .nav-link-main { font-size: 1rem; color: var(--text-secondary); }
+    .nav-group-label { margin: 1.5rem 0 0.35rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+    .nav-link-minor { padding-top: 0.3rem; padding-bottom: 0.3rem; font-size: 0.88rem; }
     .follow-btn { background: transparent; color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-card); font-weight: 500; }
     .follow-btn:hover { box-shadow: inset 0 0 0 1px var(--text-primary); }
     .follow-btn[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-base); box-shadow: none; }
@@ -1886,15 +1870,16 @@ NAVIGATION_LAYOUT_HTML = """
   </div>
 
   <nav class="sidebar-nav" aria-label="Pages">
-    <a href="index.html" class="nav-link {% if active_page == 'home' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Home</span></a>
-    <a href="portfolio.html" class="nav-link {% if active_page == 'portfolio' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Portfolio</span></a>
-    <a href="moves.html" class="nav-link {% if active_page == 'moves' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Moves</span></a>
-    <a href="company.html" class="nav-link {% if active_page == 'company' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Companies</span></a>
-    <a href="news.html" class="nav-link {% if active_page == 'news' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Feed</span></a>
-    <a href="calendar.html" class="nav-link {% if active_page == 'calendar' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Calendar</span></a>
-    <a href="economic.html" class="nav-link {% if active_page == 'economic' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Economy</span></a>
-    <a href="analytics.html" class="nav-link {% if active_page == 'analytics' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Analytics</span></a>
-    <a href="settings.html" class="nav-link nav-link-feed {% if active_page == 'settings' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Your feed</span></a>
+    <a href="index.html" class="nav-link nav-link-main {% if active_page == 'home' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Home</span></a>
+    <a href="portfolio.html" class="nav-link nav-link-main {% if active_page == 'portfolio' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Portfolio</span></a>
+    <a href="moves.html" class="nav-link nav-link-main {% if active_page == 'moves' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Moves</span></a>
+    <a href="company.html" class="nav-link nav-link-main {% if active_page == 'company' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Companies</span></a>
+    <a href="news.html" class="nav-link nav-link-main {% if active_page == 'news' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Feed</span></a>
+    <p class="nav-group-label">More</p>
+    <a href="calendar.html" class="nav-link nav-link-minor {% if active_page == 'calendar' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Calendar</span></a>
+    <a href="economic.html" class="nav-link nav-link-minor {% if active_page == 'economic' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Economy</span></a>
+    <a href="analytics.html" class="nav-link nav-link-minor {% if active_page == 'analytics' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Analytics</span></a>
+    <a href="settings.html" class="nav-link nav-link-minor nav-link-feed {% if active_page == 'settings' %}active{% endif %}" data-click="closeMobileNav"><span class="nav-text">Your feed</span></a>
   </nav>
 
   <div class="sidebar-footer">
@@ -3896,7 +3881,7 @@ ANALYTICS_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Coverage by company and category, peer performance, and pipeline health.">
   <title>StockPulse — Analytics</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231b1a17'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23f6f4ee' stroke-width='2'/%3E%3C/svg%3E">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"></script>
+  <script src="""+CHART_JS_TAG_ATTRS+"""></script>
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + """
@@ -5406,7 +5391,7 @@ ABOUT_TEMPLATE = """<!DOCTYPE html>
         <ul>
           <li><strong>Your choices stay in this browser.</strong> The companies you follow, what you've read (if learning is on in <a href="settings.html">Your feed</a>), your theme and the companies you viewed recently are kept only on this device. They're never sent to us or anyone else. You can clear them in Your feed with “Forget what I read” or “Start over”.</li>
           <li><strong>The setup link</strong> carries only the companies and sectors you follow, and only goes where you send it.</li>
-          <li><strong>A few services see what any website involves.</strong> Cloudflare hosts the site, so like any host it receives your IP address and the pages you open. On the Analytics and company pages, the chart library comes from jsDelivr, which also receives your IP address.</li>
+          <li><strong>A few services see what any website involves.</strong> Cloudflare hosts the site, so like any host it receives your IP address and the pages you open. Everything else, the chart library included, is served from the site itself.</li>
           <li><strong>Your portfolio stays in this browser too.</strong> The stocks you hold, how many shares, what you paid and when are kept only on this device, along with the prices fetched for them and the day you last marked the Briefing read, and are never sent to us. The Briefing’s stories come from one file that is the same for everyone, and are matched to your holdings in your browser. “Remove everything” on <a href="portfolio.html">Your portfolio</a> clears them. To price a stock we don't list, its ticker (not how much you hold) is sent to our own server, which asks Yahoo Finance for its prices and Finnhub for its sector. That does show our server which tickers were asked about, though not by whom: it keeps no record, and your IP address is held briefly in memory only to stop overuse.</li>
           <li><strong>Looking up a ticker that isn't listed</strong> sends what you typed, and nothing about you, to Finnhub to find it. Your IP address is held briefly in memory to stop the lookup being overused, and isn't stored.</li>
         </ul>
@@ -6264,7 +6249,7 @@ COMPANY_PAGE_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="{{ co.name }} ({{ co.symbol }}): its latest results, news, filings, insider trades and price.">
   <title>{{ co.name }} ({{ co.symbol }}) — StockPulse</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"></script>
+  <script src="""+CHART_JS_TAG_ATTRS+"""></script>
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + """
@@ -7410,7 +7395,7 @@ def _content_security_policy(html: str) -> str:
     hashes = _inline_hashes(html)
     script_sources = list(hashes["script"])
     if CHART_JS_URL in html:
-        script_sources.append(CHART_JS_URL)
+        script_sources.append("'self'")
     return "; ".join([
         "default-src 'none'",
         "script-src " + " ".join(script_sources),
@@ -7512,6 +7497,8 @@ def render_dashboard(
         primary_output = output_path
         site_dir = os.path.dirname(output_path)
         os.makedirs(site_dir, exist_ok=True)
+    os.makedirs(os.path.join(site_dir, "vendor"), exist_ok=True)
+    shutil.copyfile(CHART_JS_FILE, os.path.join(site_dir, CHART_JS_URL))
 
     # 1. Fetch data from SQLite
     raw_items = get_all_news_items(limit=None, db_path=db_path)
