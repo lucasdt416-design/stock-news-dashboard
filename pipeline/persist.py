@@ -493,6 +493,18 @@ def get_economic_indicators(
         return []
 
 
+# The database keeps about this many stories per company, newest first (10-Qs and 10-Ks are always
+# kept). It was a flat 1,000 when the watchlist was the S&P 100; a flat number would leave a
+# 300-company site with a third as much history per company.
+ITEMS_PER_COMPANY = 10
+MIN_ITEM_CAP = 1000
+
+
+def item_cap(company_count: int) -> int:
+    """How many stories to keep for a watchlist of this size."""
+    return max(MIN_ITEM_CAP, ITEMS_PER_COMPANY * max(0, int(company_count or 0)))
+
+
 def prune_news_items(
     max_age_days: int = 90,
     max_total_items: int = 1000,
