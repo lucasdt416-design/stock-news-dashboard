@@ -1823,6 +1823,42 @@ SHARED_CSS = """
     .settings-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; }
     .setup-yes { border: none; border-radius: var(--radius-full); padding: 0.45rem 1.1rem; min-height: 36px; font: inherit; font-weight: 600; background: var(--accent); color: var(--on-accent); cursor: pointer; }
     .setup-no { background: none; border: none; min-height: 36px; font: inherit; color: var(--text-secondary); cursor: pointer; }
+    /* ---- Presentation polish: brand mark, nav, buttons, page rhythm. Later rules win. ---- */
+    .sidebar-brand { display: inline-flex; align-items: center; gap: 0.55rem; }
+    .brand-mark { width: 26px; height: 26px; flex: none; }
+    .brand-mark rect { fill: var(--text-primary); }
+    .brand-mark path { fill: none; stroke: var(--bg-base); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .app-main { margin: 0 auto; }
+    body:not(.page-home) .sidebar-nav { gap: 0.15rem; margin-top: 0.5rem; }
+    body:not(.page-home) .nav-link { padding: 0.45rem 0.7rem; margin: 0 -0.7rem; border-radius: 8px; }
+    body:not(.page-home) .nav-link:hover { background: var(--bg-hover); }
+    body:not(.page-home) .nav-link.active { background: var(--bg-surface-elevated); }
+    .follow-btn { background: transparent; color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-card); font-weight: 500; }
+    .follow-btn:hover { box-shadow: inset 0 0 0 1px var(--text-primary); }
+    .follow-btn[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-base); box-shadow: none; }
+
+    /* Home: a headline that says what the site does, and a map that reads as one block */
+    .hero-headline { max-width: 15ch; margin-left: auto; margin-right: auto; font-size: clamp(2.5rem, 5.6vw, 4.75rem); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; }
+    .hero-sub { max-width: 34rem; margin-left: auto; margin-right: auto; font-size: clamp(1.05rem, 1.6vw, 1.3rem); text-wrap: balance; }
+    .home-heat { padding-bottom: 4.5rem; }
+    .heat-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 4px; border-radius: 0; overflow: visible; }
+    .heat-tile { border-radius: 8px; gap: 0.9rem; padding: 0.75rem 0.85rem; transition: transform 0.12s ease-out; }
+    .heat-tile:hover { opacity: 1 !important; transform: translateY(-1px); box-shadow: 0 0 0 2px var(--text-primary); }
+    .heat-ticker { font-size: 1.05rem; }
+    .heat-move { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+    .home-trending { max-width: 1180px; padding: 0 1.5rem; margin-bottom: 1rem; }
+    .home-trending .trend-list { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+    @media (min-width: 641px) and (max-width: 1024px) {
+      .heat-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .heat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; border-radius: 0; }
+      .heat-tile { border-radius: 6px; padding: 0.55rem 0.5rem; gap: 0.5rem; }
+      .heat-ticker { font-size: 0.92rem; }
+      .heat-move { font-size: 0.76rem; }
+      .home-trending { padding: 0 1.15rem; }
+      .home-heat { padding-bottom: 3rem; }
+    }
 """
 
 # ==============================================================================
@@ -1830,7 +1866,7 @@ SHARED_CSS = """
 # ==============================================================================
 NAVIGATION_LAYOUT_HTML = """
 <div class="mobile-top-header">
-  <a href="index.html" class="sidebar-brand"><span class="brand-title">StockPulse</span></a>
+  <a href="index.html" class="sidebar-brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M6 19h6l3-9 3 13 2-4h6"/></svg><span class="brand-title">StockPulse</span></a>
   <div class="mobile-header-right">
     <button class="mobile-action-btn" data-click="focusMobileSearch" aria-label="Search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -1845,7 +1881,7 @@ NAVIGATION_LAYOUT_HTML = """
 
 <aside class="app-sidebar" id="appSidebar">
   <div class="sidebar-head">
-    <a href="index.html" class="sidebar-brand"><span class="brand-title">StockPulse</span></a>
+    <a href="index.html" class="sidebar-brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M6 19h6l3-9 3 13 2-4h6"/></svg><span class="brand-title">StockPulse</span></a>
     <button class="sidebar-close-btn" data-click="closeMobileNav" aria-label="Close navigation">&times;</button>
   </div>
 
@@ -1897,6 +1933,7 @@ const PAGE_ACTIONS = {
     dismissSetupLink: () => dismissSetupLink(),
     closeMobileNav: () => closeMobileNav(),
     cycleTheme: () => cycleTheme(),
+    showMoreMoves: () => showMoreMoves(),
     filterCalendar: el => filterCalendar(el.dataset.val, el),
     addToCalendar: el => addToCalendar(el),
     setCompanyTab: el => setCompanyTab(el),
@@ -2591,8 +2628,8 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
         </div>
 
         <div class="hero-copy">
-          <h1 class="hero-headline">Welcome!</h1>
-          <p class="hero-sub" id="heroSub">We keep you informed about the stocks you follow.</p>
+          <h1 class="hero-headline">Follow companies through what they publish.</h1>
+          <p class="hero-sub" id="heroSub" data-default="Filings, results and news for {{ watchlist_companies|length }} large US companies, every figure checked against its source.">Filings, results and news for {{ watchlist_companies|length }} large US companies, every figure checked against its source.</p>
           <p class="hero-since" id="heroSince" hidden></p>
           <a class="hero-portfolio" href="portfolio.html">Your portfolio: see what you’re invested in</a>
         </div>
@@ -2950,7 +2987,7 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
       if (!sub) return;
       sub.textContent = forYou
         ? (followsAnything() ? `${followSummary()}. Here’s what matters to you.` : 'Follow a few companies and this becomes yours.')
-        : 'We keep you informed about the stocks you follow.';
+        : sub.dataset.default;
     }
 
     function renderHomeView() {
@@ -5105,6 +5142,18 @@ MOVES_CSS = """
     .move-none { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem; }
     .move-next { font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.9rem; }
     .move-quiet { font-size: 0.9rem; color: var(--text-muted); margin-top: 1rem; }
+    .move-card.is-folded { display: none; }
+    .moves-more { margin: 1.5rem 0 0; padding: 0.6rem 1.2rem; border-radius: var(--radius-full); box-shadow: inset 0 0 0 1px var(--border-card); color: var(--text-primary); font-weight: 500; }
+    .moves-more:hover { box-shadow: inset 0 0 0 1px var(--text-primary); }
+    @media (min-width: 1200px) {
+      .page-moves .app-main { max-width: 76rem; }
+      .move-lead { max-width: 44rem; }
+      .move-card[data-ticker] { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 3rem; align-items: start; }
+      .move-card[data-ticker].is-folded { display: none; }
+      .move-side .move-days { margin-top: 0.35rem; }
+      .move-side .move-days > li:first-child { border-top: 0; padding-top: 0.35rem; }
+      .move-side .move-quiet { margin-top: 0.5rem; }
+    }
     @media (max-width: 1024px) {
       html:has(body.page-moves) { scroll-snap-type: y proximity; scroll-padding-top: 3.5rem; }
       .move-card { min-height: calc(100svh - 7.5rem); }
@@ -5157,6 +5206,7 @@ MOVES_TEMPLATE = """<!DOCTYPE html>
 
         {% for c in moves.cards %}
         <article class="move-card" id="move-{{ c.symbol }}" data-ticker="{{ c.symbol }}" data-name="{{ c.name }}" data-day="{{ c.day if c.day is not none else '' }}" aria-label="{{ c.symbol }}">
+          <div class="move-main">
           <header class="move-head">
             <a class="move-name" href="{{ company_url(c.symbol) }}"><span class="move-sym">{{ c.symbol }}</span><span class="move-co">{{ c.name }}</span></a>
             <button class="follow-btn" type="button" data-click="toggleFollow" data-ticker="{{ c.symbol }}" aria-pressed="false">Follow</button>
@@ -5172,6 +5222,8 @@ MOVES_TEMPLATE = """<!DOCTYPE html>
             </svg>
             <figcaption class="move-legend"><span>{{ short_date(c.chart.first) }}</span><span><span class="key-market">S&amp;P 500</span></span><span>{{ short_date(c.chart.last) }}</span></figcaption>
           </figure>
+          </div>
+          <div class="move-side">
           {% if c.days %}
           <ol class="move-days" aria-label="Biggest days">
             {% for d in c.days %}
@@ -5197,14 +5249,46 @@ MOVES_TEMPLATE = """<!DOCTYPE html>
           <p class="move-quiet">No day moved more than {{ "%.1f"|format([2.0, c.typical * 2.5]|max) }}% in three months.</p>
           {% endif %}
           {% if c.next %}<p class="move-next" data-until="{{ c.next.event_date }}">Next: {{ event_kind(c.next.event_type or '') }}, {{ short_date(c.next.event_date) }} · <span data-rel-date="{{ c.next.event_date }}">{{ relative_day(c.next.event_date) }}</span></p>{% endif %}
+          </div>
         </article>
         {% endfor %}
       </div>
+      <button class="feed-more moves-more" id="movesMore" type="button" data-click="showMoreMoves" hidden></button>
     </main>
   </div>
 
   <script>
     """ + SHARED_MOBILE_JS + """
+
+    // Cards past the first MOVES_PAGE are folded until asked for, so the page isn't a 100-card scroll.
+    const MOVES_PAGE = 12;
+    let movesLimit = MOVES_PAGE;
+    function foldMoves(shown) {
+      shown.forEach((card, i) => card.classList.toggle('is-folded', i >= movesLimit));
+      const more = document.getElementById('movesMore');
+      if (!more) return;
+      const left = Math.max(0, shown.length - movesLimit);
+      more.hidden = left === 0;
+      more.textContent = `Show ${Math.min(left, MOVES_PAGE)} more of ${left} ${left === 1 ? 'company' : 'companies'}`;
+    }
+    function showMoreMoves() {
+      movesLimit += MOVES_PAGE;
+      applyMoves();
+    }
+    // A link to a folded card unfolds everything up to it.
+    function unfoldTo(hash) {
+      const card = hash && hash.startsWith('#move-') ? document.getElementById(hash.slice(1)) : null;
+      if (!card || !card.classList.contains('is-folded')) return;
+      const shown = [...document.querySelectorAll('.move-card[data-ticker]:not([hidden])')];
+      movesLimit = Math.max(movesLimit, shown.indexOf(card) + 1);
+      foldMoves(shown);
+      card.scrollIntoView({ block: 'start' });
+    }
+    window.addEventListener('hashchange', () => unfoldTo(window.location.hash));
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#move-"]');
+      if (a) setTimeout(() => unfoldTo(a.getAttribute('href')), 0);
+    });
 
     // For you shows followed companies; the lead card counts what is shown.
     function applyMoves() {
@@ -5216,6 +5300,7 @@ MOVES_TEMPLATE = """<!DOCTYPE html>
         card.hidden = !on;
         if (on) shown.push(card);
       });
+      foldMoves(shown);
       const moved = shown.filter(c => c.dataset.day !== '').map(c => ({ sym: c.dataset.ticker, day: parseFloat(c.dataset.day) }));
       const count = document.getElementById('movesCount');
       const extremes = document.getElementById('movesExtremes');
@@ -5261,7 +5346,7 @@ MOVES_TEMPLATE = """<!DOCTYPE html>
     });
 
     document.addEventListener('followchange', applyMoves);
-    document.addEventListener('DOMContentLoaded', applyMoves);
+    document.addEventListener('DOMContentLoaded', () => { applyMoves(); unfoldTo(window.location.hash); });
   </script>
 </body>
 </html>

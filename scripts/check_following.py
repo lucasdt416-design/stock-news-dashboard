@@ -196,7 +196,7 @@ async def run(site, out):
             await pg.wait_for_timeout(600)
             tabs_box = await pg.locator(".hero-tabs").bounding_box()
             head_box = await pg.locator(".hero-headline").bounding_box()
-            check(tabs_box["y"] + tabs_box["height"] <= head_box["y"], "For you / Everything sit above Welcome")
+            check(tabs_box["y"] + tabs_box["height"] <= head_box["y"], "For you / Everything sit above the headline")
             hit = await pg.evaluate("(() => { const b = document.getElementById('viewTabAll').getBoundingClientRect(); return document.elementFromPoint(b.left + 8, b.top + 8)?.id; })()")
             check(hit == "viewTabAll", "nothing covers the tabs")
             if await pg.locator(".trend-item").count():
