@@ -113,10 +113,17 @@ def test_headers_are_strict_and_short_enough_for_cloudflare(site):
     assert "\n/\n" in text and "\n/news\n" in text, "pretty URLs need rules too"
 
 
-def test_only_pages_with_charts_may_load_the_cdn(site):
+def test_only_pages_with_charts_may_load_the_chart_library(site):
     for page in PAGES:
         policy = _policy_for(site, page)
-        assert ("cdn.jsdelivr.net" in policy) == (page == "analytics" or page.startswith("company-")), page
+        script_src = next(d for d in policy.split("; ") if d.startswith("script-src"))
+        assert ("'self'" in script_src) == (page == "analytics" or page.startswith("company-")), page
+        assert "cdn.jsdelivr.net" not in policy, page
+
+
+def test_the_chart_library_is_served_from_the_site(site):
+    from pipeline.render import CHART_JS_FILE, CHART_JS_URL
+    assert (site / CHART_JS_URL).read_bytes() == open(CHART_JS_FILE, "rb").read()
 
 
 def test_external_resources_carry_integrity_and_no_web_fonts_load(site):
