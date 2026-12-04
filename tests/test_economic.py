@@ -234,3 +234,22 @@ def test_render_with_nothing_read_says_so(tmp_path):
 def test_unemployment_is_described_as_bls_defines_it():
     note = by_id(INDICATORS)["unemployment"]["context_note"]
     assert "labor force" in note and "working or looking for work" in note
+
+
+def test_an_unchanged_reading_keeps_its_sentence_without_asking_again(tmp_path, monkeypatch):
+    db = str(tmp_path / "e.db")
+    asked = []
+
+    def fake(indicator_id, *args, use_ai=True, **kw):
+        if use_ai:
+            asked.append(indicator_id)
+            return f"AI line for {indicator_id}."
+        return f"Plain line for {indicator_id}."
+
+    monkeypatch.setattr(economic, "generate_economic_synthesis", fake)
+    collect_economic_indicators(db_path=db, fetch=fetch(), today=SAVED_ON)
+    first = len(asked)
+    assert first == len(INDICATORS)
+    cards = by_id(collect_economic_indicators(db_path=db, fetch=fetch(), today=SAVED_ON))
+    assert len(asked) == first
+    assert all(c["ai_synthesis"].startswith("AI line") for c in cards.values())
