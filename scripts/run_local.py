@@ -61,6 +61,7 @@ from pipeline.persist import (
     save_news_items,
 )
 from pipeline.render import render_dashboard
+from pipeline.seo import apply_seo
 from pipeline.score import score_items
 from pipeline.summarize import summarize_items
 import yaml
@@ -276,6 +277,8 @@ def main() -> None:
         performance_data=performance_data,
     )
     logger.info("Rendered static dashboard to %s", output_html)
+    # Search and link-preview metadata, robots.txt and sitemap.xml (pipeline/seo.py).
+    apply_seo(str(site_output.parent))
 
     # 14. Summary Stats
     stats = get_news_stats(db_path=str(db_file))

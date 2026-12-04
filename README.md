@@ -2,7 +2,16 @@
 
 **A free, calm way to follow companies through what they actually publish:** their SEC filings, results, press releases and the news about them, with every number checked against its source.
 
+[![Live site](https://img.shields.io/badge/live-stock--news--dashboard.pages.dev-0071e3)](https://stock-news-dashboard.pages.dev)
+[![Daily build](https://github.com/lucasdt416-design/stock-news-dashboard/actions/workflows/daily-run.yml/badge.svg)](https://github.com/lucasdt416-design/stock-news-dashboard/actions/workflows/daily-run.yml)
+[![Tests](https://github.com/lucasdt416-design/stock-news-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasdt416-design/stock-news-dashboard/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Live site: [stock-news-dashboard.pages.dev](https://stock-news-dashboard.pages.dev)**. No accounts, no ads, no tracking.
+
+StockPulse is an open-source stock news dashboard and SEC filings tracker: earnings results read straight from 10-Q and 10-K filings, insider trades, press releases, an earnings calendar, an economy dashboard and a private portfolio checker, rebuilt every morning by a Python pipeline on GitHub Actions and served as a static site on Cloudflare Pages.
+
+If it's useful to you, a ⭐ on the repo helps other people find it.
 
 <p>
   <img src="docs/images/moves-desktop.png" alt="The Moves page on a desktop: NVIDIA's price over three months against the S&P 500, with its three biggest days numbered and explained." width="68%">
@@ -89,11 +98,13 @@ Fork the repo, then add these repository secrets:
 
 [`daily-run.yml`](.github/workflows/daily-run.yml) runs every day at 11:00 UTC and on demand.
 
+If your copy lives at a different address, set `SITE_URL` (for example `https://my-copy.pages.dev`) so the canonical links, sitemap and link previews point at it. [`pipeline/seo.py`](pipeline/seo.py) writes those, plus `robots.txt`, after each build.
+
 ## Tests
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # about 360 tests
+pytest                                   # about 410 tests
 python scripts/check_following.py       # walks through the site in a real browser (Playwright)
 python scripts/check_portfolio.py       # the same for Your portfolio, and checks what it sends
 node --test tests/node/*.test.mjs       # the site's two functions and the portfolio page's sums
