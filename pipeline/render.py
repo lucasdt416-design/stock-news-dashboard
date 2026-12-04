@@ -4258,7 +4258,19 @@ ANALYTICS_TEMPLATE = """<!DOCTYPE html>
     // =========================================================================
     // 3-MONTH COMPARATIVE STOCK PERFORMANCE VS COMPETITORS & S&P 500
     // =========================================================================
-    const perfData = {{ performance_data_json|safe }};
+    // Each price series is sent once and the page puts the companies back together: written out per
+    // company, the S&P 500 and every peer were repeated in each company that names them.
+    const perfData = (raw => {
+      if (!raw || !raw.series) return raw;
+      const s = raw.series, companies = {};
+      Object.entries(raw.companies || {}).forEach(([sym, c]) => {
+        companies[sym] = Object.assign({}, c, {
+          target: s[c.target], benchmark: s[c.benchmark],
+          competitors: (c.competitors || []).map(x => s[x]).filter(Boolean),
+        });
+      });
+      return Object.assign({}, raw, { companies });
+    })({{ performance_data_json|safe }});
     let comparativeChartInstance = null;
 
     function renderComparativePerformanceChart(symbol) {
@@ -7353,6 +7365,29 @@ def _next_earnings(events: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _compact_performance(perf: Dict[str, Any]) -> Dict[str, Any]:
+    """The price bundles with each series once, by symbol; the Analytics page rebuilds the rest."""
+    companies = perf.get("companies") or {}
+    if not companies:
+        return perf
+    series: Dict[str, Any] = {}
+
+    def ref(hist: Any) -> Optional[str]:
+        if not isinstance(hist, dict) or not hist.get("symbol"):
+            return None
+        sym = str(hist["symbol"])
+        if sym not in series:
+            series[sym] = dict(hist, series=[{k: v for k, v in pt.items() if k != "timestamp"}
+                                             for pt in hist.get("series") or []])
+        return sym
+
+    out = {}
+    for sym, bundle in companies.items():
+        out[sym] = dict(bundle, target=ref(bundle.get("target")), benchmark=ref(bundle.get("benchmark")),
+                        competitors=[r for r in (ref(c) for c in bundle.get("competitors") or []) if r])
+    return {k: v for k, v in perf.items() if k not in ("companies", "benchmark")} | {"companies": out, "series": series}
+
+
 def _script_json(value: Any) -> str:
     """Serialize for a <script> block: no scraped text can end the block or open an HTML comment in it."""
     return (
@@ -7679,7 +7714,7 @@ def render_dashboard(
         ]),
         "portfolio_json": _script_json(portfolio_data(enriched_watchlist, list(SECTOR_METADATA))),
         "performance_data": performance_data,
-        "performance_data_json": _script_json(performance_data or {}),
+        "performance_data_json": _script_json(_compact_performance(performance_data or {})),
     }
 
     # 4. Render and save all 9 pages
