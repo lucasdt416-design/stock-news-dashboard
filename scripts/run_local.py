@@ -56,6 +56,7 @@ from pipeline.health import (
 from pipeline.normalize import normalize_items
 from pipeline.persist import (
     get_news_stats,
+    item_cap,
     prune_news_items,
     rescore_database_items,
     save_news_items,
@@ -96,8 +97,8 @@ def main() -> None:
     parser.add_argument(
         "--max-items",
         type=int,
-        default=1000,
-        help="Hard safety cap for total news items retained (default: 1000)",
+        default=None,
+        help="Hard safety cap for total news items retained (default: 10 per company, at least 1000)",
     )
     parser.add_argument(
         "--serve",
@@ -126,6 +127,8 @@ def main() -> None:
         cfg = yaml.safe_load(f) or {}
     tickers = cfg.get("tickers", [])
     logger.info("Loaded %d companies from watchlist", len(tickers))
+    if args.max_items is None:
+        args.max_items = item_cap(len(tickers))
 
     # Initialize DB schema
     init_db(db_path=str(db_file))

@@ -20,7 +20,7 @@ If it's useful to you, a ⭐ on the repo helps other people find it.
 
 ## What it does
 
-It follows the S&P 100 (100 large US companies) and updates every morning.
+It follows the 300 largest companies in the S&P 500 and updates every morning.
 
 - **Moves** shows one card per company, the ones that stood out from the market most first. Each card marks the company's biggest days and says whether each was **its own move, the market's, or its peers'**, with the numbers, then lists what was published that day. It never claims a story caused a move.
 - **Feed** shows stories from the last 30 days, most important first. News that never names the company it's filed under, and stock-picking listicles, sink to the bottom.

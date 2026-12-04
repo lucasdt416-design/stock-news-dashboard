@@ -78,6 +78,7 @@ def build_supply_chain_index(watchlist: List[Dict[str, Any]], aliases: Optional[
         "customers_by_ticker": customers_by_ticker,
         "suppliers_by_ticker": suppliers_by_ticker,
         "ticker_to_name": ticker_to_name,
+        "clean_names": {sym: short_name(name) for sym, name in ticker_to_name.items()},
         "name_to_ticker": name_to_ticker,
         "watchlist": watchlist,
         "aliases": {str(k): [str(a) for a in (v or [])] for k, v in (aliases or {}).items()},
@@ -101,6 +102,7 @@ def find_supply_chain_matches_for_item(
     customers_by_ticker = sc_index["customers_by_ticker"]
     suppliers_by_ticker = sc_index["suppliers_by_ticker"]
     ticker_to_name = sc_index["ticker_to_name"]
+    clean_names = sc_index["clean_names"]
 
     # 1. Evaluate relationships with other watchlist companies
     for target_co in sc_index["watchlist"]:
@@ -109,16 +111,8 @@ def find_supply_chain_matches_for_item(
             continue
 
         target_name = ticker_to_name.get(target_sym, target_sym)
-        target_clean_name = short_name(target_name)
+        target_clean_name = clean_names.get(target_sym, "")
 
-        # Target company must be explicitly named in full_text
-        target_mentioned = mentions(full_text, target_sym) or (
-            len(target_clean_name) >= 3 and mentions(full_text, target_clean_name))
-
-        if not target_mentioned:
-            continue
-
-        # Target IS mentioned in the article: Determine role relative to item_ticker
         # A. Check if target_sym is a CUSTOMER of item_ticker
         is_customer = False
         for cust_entity in customers_by_ticker.get(item_ticker, []):
@@ -130,6 +124,29 @@ def find_supply_chain_matches_for_item(
                 if supp_entity.upper() == item_ticker:
                     is_customer = True
                     break
+
+        # B. Or a SUPPLIER to item_ticker
+        is_supplier = False
+        if not is_customer:
+            for supp_entity in suppliers_by_ticker.get(item_ticker, []):
+                if supp_entity.upper() == target_sym or (len(target_clean_name) >= 3 and target_clean_name.lower() in supp_entity.lower()):
+                    is_supplier = True
+                    break
+        if not is_customer and not is_supplier:
+            for cust_entity in customers_by_ticker.get(target_sym, []):
+                if cust_entity.upper() == item_ticker:
+                    is_supplier = True
+                    break
+
+        # Most companies have no link to this one, so the text is searched only when there is one:
+        # with hundreds of companies, searching every story for every name took minutes.
+        if not (is_customer or is_supplier):
+            continue
+        # Target company must be explicitly named in full_text
+        target_mentioned = mentions(full_text, target_sym) or (
+            len(target_clean_name) >= 3 and mentions(full_text, target_clean_name))
+        if not target_mentioned:
+            continue
 
         if is_customer:
             link_key = f"{target_sym}|Customer"
@@ -143,18 +160,6 @@ def find_supply_chain_matches_for_item(
                     "impact_note": f"{target_sym} is a key customer of {item_ticker}",
                 })
             continue
-
-        # B. Check if target_sym is a SUPPLIER to item_ticker
-        is_supplier = False
-        for supp_entity in suppliers_by_ticker.get(item_ticker, []):
-            if supp_entity.upper() == target_sym or (len(target_clean_name) >= 3 and target_clean_name.lower() in supp_entity.lower()):
-                is_supplier = True
-                break
-        if not is_supplier:
-            for cust_entity in customers_by_ticker.get(target_sym, []):
-                if cust_entity.upper() == item_ticker:
-                    is_supplier = True
-                    break
 
         if is_supplier:
             link_key = f"{target_sym}|Supplier"

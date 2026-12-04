@@ -236,3 +236,50 @@ def test_the_feed_offers_each_kind_of_story_up_front(tmp_path):
     # It's the only row of filters: sector, company, category and source were folded away and are gone,
     # since the search box finds a company, ticker or sector.
     assert 'id="feedFilters"' not in feed and 'data-filter-type=' not in feed
+
+
+def test_the_watchlist_is_the_300_largest_with_real_sectors_and_peers():
+    tickers = yaml.safe_load(Path("data/watchlist.yaml").read_text(encoding="utf-8"))["tickers"]
+    symbols = [t["symbol"] for t in tickers]
+    assert len(symbols) == len(set(symbols)) == 300
+    for t in tickers:
+        assert re.fullmatch(r"\d{10}", t["cik"]), t["symbol"]
+        assert get_company_macro_sector(t["symbol"], t.get("sector", "")) != "Other", t["symbol"]
+        assert len(t.get("competitors") or []) >= 2, "Moves compares each big day with its peers"
+
+
+def test_the_story_cap_grows_with_the_watchlist():
+    from pipeline.persist import item_cap
+    assert item_cap(0) == 1000 and item_cap(101) == 1010
+    assert item_cap(50) == 1000, "never below the old flat cap"
+    assert item_cap(300) == 3000, "as many stories per company at 300 as at 100"
+
+
+def test_one_letter_tickers_and_ordinary_word_names_need_a_real_name():
+    from pipeline.score import is_named
+    assert not is_named("A new chip plant opens in Ohio", "A", "Agilent Technologies")
+    assert is_named("Agilent beats estimates", "A", "Agilent Technologies")
+    assert not is_named("Moody's gives the bonds an F rating", "F", "Ford Motor Company")
+    assert is_named("Ford recalls 100,000 trucks", "F", "Ford Motor Company")
+    assert not is_named("Analysts raise price target on Nvidia", "TGT", "Target Corporation")
+    assert is_named("Target Corp cuts its outlook", "TGT", "Target Corporation")
+    assert not is_named("Insiders sold a block of shares", "XYZ", "Block, Inc.")
+    assert is_named("Square owner Block Inc lays off staff", "XYZ", "Block, Inc.")
+    assert is_named("NVDA rises", "NVDA", "NVIDIA Corporation"), "longer tickers still count on their own"
+
+
+def test_analytics_sends_each_price_series_once():
+    from pipeline.render import _compact_performance
+
+    def hist(sym):
+        return {"symbol": sym, "total_pct_change": 1.0, "series": [{"date": "2026-12-01", "timestamp": 1, "close": 10.0, "pct_change": 0.0}]}
+    spy = hist("SPY")
+    perf = {"benchmark": spy, "collected_at": "x", "companies": {
+        "AAA": {"symbol": "AAA", "target": hist("AAA"), "competitors": [hist("BBB")], "benchmark": spy, "alpha_vs_peers": 2.0},
+        "BBB": {"symbol": "BBB", "target": hist("BBB"), "competitors": [hist("AAA")], "benchmark": spy, "alpha_vs_peers": -2.0},
+    }}
+    out = _compact_performance(perf)
+    assert sorted(out["series"]) == ["AAA", "BBB", "SPY"], "each series once"
+    assert out["companies"]["AAA"] == {"symbol": "AAA", "target": "AAA", "competitors": ["BBB"], "benchmark": "SPY", "alpha_vs_peers": 2.0}
+    assert "timestamp" not in out["series"]["SPY"]["series"][0] and out["collected_at"] == "x"
+    assert _compact_performance({}) == {}

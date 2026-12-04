@@ -95,6 +95,8 @@ def deduplicate_items(
     seen_urls: Set[str] = set()
     seen_uids: Set[str] = set()
     unique_items: List[Dict[str, Any]] = []
+    # Accepted stories by company, so each headline is only compared with its own company's.
+    accepted_by_ticker: Dict[str, List[Dict[str, Any]]] = {}
     duplicates_count = 0
 
     # Sort items so higher authority sources (e.g. SEC filings or full announcements) take precedence
@@ -136,10 +138,7 @@ def deduplicate_items(
         date = item.get("published_date", "")
 
         is_duplicate = False
-        for accepted in unique_items:
-            if accepted.get("ticker") != ticker:
-                continue
-
+        for accepted in accepted_by_ticker.get(ticker, []):
             if not are_dates_close(date, accepted.get("published_date", "")):
                 continue
 
@@ -158,5 +157,6 @@ def deduplicate_items(
         if url:
             seen_urls.add(url)
         unique_items.append(item)
+        accepted_by_ticker.setdefault(item.get("ticker"), []).append(item)
 
     return unique_items, duplicates_count
