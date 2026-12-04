@@ -110,6 +110,9 @@ def test_rendered_site_contains_only_intended_files():
             if path == Path(site) / "data" / "brief.json":
                 # The portfolio Briefing's stories and dates: the same for everyone, no holdings.
                 continue
+            if path == Path(site) / "data" / "quick.json":
+                # Send to, Compare and the Home digest: each company's facts, the same for everyone.
+                continue
             if path == Path(site) / CHART_JS_URL:
                 # The chart library, copied byte for byte from pipeline/vendor and pinned by its hash.
                 assert path.read_bytes() == Path(CHART_JS_FILE).read_bytes()

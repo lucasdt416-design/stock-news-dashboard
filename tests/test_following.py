@@ -44,9 +44,16 @@ def test_each_company_has_a_follow_button(tmp_path):
         assert len(buttons) == 1 and page.name == f"company-{buttons[0].lower()}.html", page.name
 
 
+def _following_code():
+    """The Following section of the shared script, up to the quick actions added after it."""
+    start = SHARED_MOBILE_JS.index("// ---- Following")
+    end = SHARED_MOBILE_JS.find("{% raw %}", start)
+    return SHARED_MOBILE_JS[start:end if end > 0 else None]
+
+
 def test_follows_stay_in_the_browser():
     # No request carries them anywhere; storage failures are survivable.
-    follow_code = SHARED_MOBILE_JS[SHARED_MOBILE_JS.index("// ---- Following"):]
+    follow_code = _following_code()
     assert "fetch(" not in follow_code and "XMLHttpRequest" not in follow_code and "sendBeacon" not in follow_code
     # read, write, and remove on "Start over"; nothing else touches storage
     assert follow_code.count("localStorage.") == 3
@@ -54,7 +61,7 @@ def test_follows_stay_in_the_browser():
 
 
 def test_setup_links_only_accept_known_symbols_and_never_render_html():
-    follow_code = SHARED_MOBILE_JS[SHARED_MOBILE_JS.index("// ---- Following"):]
+    follow_code = _following_code()
     reader = follow_code[follow_code.index("function readSetupLink"):follow_code.index("function clearSetupHash")]
     assert "KNOWN_SYMBOLS.has" in reader and "KNOWN_SECTORS.has" in reader and "STORY_TYPES" in reader
     banner = follow_code[follow_code.index("function offerSetupLink"):]
