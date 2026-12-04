@@ -13,7 +13,7 @@ import yaml
 
 from pipeline.db import get_db_connection, init_db
 from pipeline.persist import get_all_news_items, save_news_items
-from pipeline.render import render_dashboard
+from pipeline.render import CHART_JS_FILE, CHART_JS_URL, render_dashboard
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
@@ -109,6 +109,10 @@ def test_rendered_site_contains_only_intended_files():
                 continue
             if path == Path(site) / "data" / "brief.json":
                 # The portfolio Briefing's stories and dates: the same for everyone, no holdings.
+                continue
+            if path == Path(site) / CHART_JS_URL:
+                # The chart library, copied byte for byte from pipeline/vendor and pinned by its hash.
+                assert path.read_bytes() == Path(CHART_JS_FILE).read_bytes()
                 continue
             assert path.suffix in {".html", ".woff2", ""}, path.name
             assert path.suffix or path.name == "_headers", path.name
