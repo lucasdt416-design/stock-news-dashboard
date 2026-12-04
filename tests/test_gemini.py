@@ -37,7 +37,7 @@ def story(uid, summary="Nxera to receive US$100 million upfront and up to US$1.3
             "source": "news_media", "source_label": "News", "source_type": "news", "url": "https://x.test/" + uid}
 
 
-def test_newest_stable_flash_model_is_chosen():
+def test_newest_stable_flash_lite_model_is_chosen():
     models = {"models": [
         {"name": "models/gemini-2.0-flash", "supportedGenerationMethods": ["generateContent"]},
         {"name": "models/gemini-3.0-flash", "supportedGenerationMethods": ["generateContent"]},
@@ -48,7 +48,7 @@ def test_newest_stable_flash_model_is_chosen():
     ]}
     with mock.patch.dict("os.environ", {"GEMINI_MODEL": ""}), \
          mock.patch("urllib.request.urlopen", return_value=FakeResponse(json.dumps(models).encode())):
-        assert sm.choose_gemini_model(KEY) == "gemini-3.0-flash"
+        assert sm.choose_gemini_model(KEY) == "gemini-3.5-flash-lite"
 
 
 def test_configured_model_wins_without_a_request():
@@ -181,3 +181,155 @@ def test_merges_do_not_spend_the_gemini_quota():
     text = Path(".github/workflows/daily-run.yml").read_text(encoding="utf-8")
     assert "GEMINI_API_KEY: \"${{ github.event_name != 'push' && secrets.GEMINI_API_KEY || '' }}\"" in text
     assert text.count("secrets.GEMINI_API_KEY") == 1
+
+
+# --- Spending the free quotas well, and the Groq fallback ----------------------------------------
+
+def groq_answer(obj, tokens=3000):
+    return FakeResponse(json.dumps({"choices": [{"message": {"content": json.dumps(obj)}}],
+                                    "usage": {"total_tokens": tokens}}).encode())
+
+
+def per_day_429():
+    body = {"error": {"message": "You exceeded your current quota", "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+         "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}
+    return urllib.error.HTTPError("u", 429, "err", {}, io.BytesIO(json.dumps(body).encode()))
+
+
+def test_groq_takes_over_when_gemini_runs_out_for_the_day():
+    gemini_calls, groq_reqs = [], []
+
+    def route(req, timeout=0):
+        if "groq.com" in req.full_url:
+            groq_reqs.append(req)
+            ids = [p["id"] for p in json.loads(json.loads(req.data)["messages"][1]["content"])]
+            return groq_answer({i: "Nxera gets US$100 million upfront." for i in ids})
+        gemini_calls.append(req)
+        raise per_day_429()
+
+    items = [story(f"s{i}") for i in range(4)]
+    with mock.patch.dict("os.environ", {"GEMINI_MODEL": "m", "GROQ_API_KEY": "groq-test", "GROQ_MODEL": ""}), \
+         mock.patch("urllib.request.urlopen", side_effect=route), mock.patch("time.sleep"):
+        out = sm.summarize_items(items, api_key=KEY)
+    assert len(gemini_calls) == 1  # a per-day 429 is not retried
+    assert len(groq_reqs) == 1  # four stories, one request
+    assert "groq-test" not in groq_reqs[0].full_url
+    assert groq_reqs[0].get_header("Authorization") == "Bearer groq-test"
+    assert json.loads(groq_reqs[0].data)["reasoning_effort"] == "low"
+    assert {it["summary_origin"] for it in out} == {"ai:openai/gpt-oss-120b"}
+
+
+def test_groq_numbers_are_checked_too():
+    reply = {"a": "Nxera receives US$100 million upfront.", "b": "Nxera receives US$150 million upfront."}
+    with mock.patch("urllib.request.urlopen", return_value=groq_answer(reply)):
+        kept = sm.summarize_batch_with_groq([story("a"), story("b")], "k", model="m")
+    assert kept == {"a": reply["a"]}
+
+
+def test_a_timeout_is_not_retried_and_two_in_a_row_hand_over():
+    calls = []
+
+    def slow(req, timeout=0):
+        calls.append(req)
+        raise TimeoutError("The read operation timed out")
+
+    items = [story(f"s{i}") for i in range(10)]
+    with mock.patch.dict("os.environ", {"GEMINI_MODEL": "m", "GROQ_API_KEY": ""}), \
+         mock.patch("urllib.request.urlopen", side_effect=slow), mock.patch("time.sleep"):
+        sm.summarize_items(items, api_key=KEY, batch_size=2)
+    assert len(calls) == 2
+    assert sm.ai_stopped("gemini")
+
+
+def test_overload_gets_one_retry_only():
+    calls = []
+
+    def busy(req, timeout=0):
+        calls.append(req)
+        raise http_error(503, "high demand")
+
+    with mock.patch("urllib.request.urlopen", side_effect=busy), mock.patch("time.sleep"):
+        try:
+            sm.summarize_batch_with_gemini([story("a")], KEY, model="m")
+        except sm.BatchFailed:
+            pass
+    assert len(calls) == 2
+
+
+def test_the_daily_cap_holds_across_runs(tmp_path):
+    db = str(tmp_path / "t.db")
+    calls = []
+
+    def empty(req, timeout=0):
+        calls.append(req)
+        return answer({})
+
+    env = {"GEMINI_MODEL": "m", "GROQ_API_KEY": "", "GEMINI_MAX_CALLS_PER_DAY": "3"}
+    with mock.patch.dict("os.environ", env), mock.patch("urllib.request.urlopen", side_effect=empty), mock.patch("time.sleep"):
+        sm.summarize_items([story(f"a{i}") for i in range(2)], api_key=KEY, batch_size=1, db_path=db)
+        sm.summarize_items([story(f"b{i}") for i in range(5)], api_key=KEY, batch_size=1, db_path=db)
+    assert len(calls) == 3
+
+
+def test_kept_summaries_outlive_the_story_cap(tmp_path):
+    """The news table keeps a fixed number of stories; a pruned story that comes back isn't new."""
+    import sqlite3
+    db = str(tmp_path / "t.db")
+    with mock.patch.dict("os.environ", {"GEMINI_MODEL": "m", "GROQ_API_KEY": ""}), \
+         mock.patch("urllib.request.urlopen", return_value=answer({"a": "Nxera gets US$100 million upfront."})):
+        sm.summarize_items([story("a")], api_key=KEY, db_path=db)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM news_items").fetchone()[0] == 0  # never saved, as if pruned
+    again = [story("a")]
+    with mock.patch.dict("os.environ", {"GEMINI_MODEL": "m"}), mock.patch("urllib.request.urlopen") as op:
+        sm.summarize_items(again, api_key=KEY, db_path=db)
+        op.assert_not_called()
+    assert again[0]["summary_origin"] == "ai:m"
+
+
+def test_biggest_companies_go_first_at_equal_score(tmp_path):
+    wl = tmp_path / "w.yaml"
+    wl.write_text("tickers:\n" + "".join(f"  - symbol: T{i}\n" for i in range(300)))
+    small, big = story("small", score=6.0), story("big", score=6.0)
+    small["ticker"], big["ticker"] = "T250", "T3"
+    real_news_on_small = story("real", score=9.0)
+    real_news_on_small["ticker"] = "T280"
+    sent = []
+
+    def capture(req, timeout=0):
+        sent.append([p["id"] for p in json.loads(json.loads(req.data)["contents"][0]["parts"][0]["text"][len(sm.PROMPT):])])
+        return answer({})
+
+    with mock.patch.dict("os.environ", {"GEMINI_MODEL": "m", "GROQ_API_KEY": ""}), \
+         mock.patch("urllib.request.urlopen", side_effect=capture), mock.patch("time.sleep"):
+        sm.summarize_items([small, big, real_news_on_small], api_key=KEY, batch_size=1, watchlist_path=str(wl))
+    assert [s[0] for s in sent] == ["real", "big", "small"]
+
+
+def test_pinned_tickers_get_the_lift():
+    assert sm._priority({"ticker": "zzz", "score": 5}, {}, {"ZZZ"})[0] == 6.5
+    assert sm._priority({"ticker": "zzz", "score": 5}, {}, set())[0] == 5.0
+
+
+def test_only_recent_stories_are_sent():
+    new, old = story("new"), story("old")
+    new["published_date"], old["published_date"] = "2026-12-04", "2026-11-20"
+    sent = []
+
+    def capture(req, timeout=0):
+        sent.append(req.data.decode())
+        return answer({})
+
+    with mock.patch.dict("os.environ", {"GEMINI_MODEL": "m", "GROQ_API_KEY": ""}), \
+         mock.patch("urllib.request.urlopen", side_effect=capture):
+        out = sm.summarize_items([new, old], api_key=KEY)
+    assert len(sent) == 1 and "new" in sent[0] and '\\"old\\"' not in sent[0]
+    assert out[1]["summary_origin"] == "template"
+
+
+def test_merges_do_not_spend_the_groq_quota_either():
+    from pathlib import Path
+    text = Path(".github/workflows/daily-run.yml").read_text(encoding="utf-8")
+    assert "GROQ_API_KEY: \"${{ github.event_name != 'push' && secrets.GROQ_API_KEY || '' }}\"" in text
+    assert text.count("secrets.GROQ_API_KEY") == 1

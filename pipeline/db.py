@@ -82,6 +82,29 @@ def init_db(db_path: Optional[str] = None) -> None:
             """
         )
 
+        # AI summaries, kept apart from news_items so the story cap can't drop them and make a
+        # story look new again; and the requests sent to each free AI provider per UTC day.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ai_summaries (
+                item_uid TEXT PRIMARY KEY,
+                summary TEXT NOT NULL,
+                origin TEXT NOT NULL,
+                created_day TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ai_usage (
+                day TEXT NOT NULL,
+                provider TEXT NOT NULL,
+                calls INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (day, provider)
+            )
+            """
+        )
+
         # Long monthly price history, one row per ticker, replaced whole on each good fetch
         # (see pipeline/prices.py).
         conn.execute(

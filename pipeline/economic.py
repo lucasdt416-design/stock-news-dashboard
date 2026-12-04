@@ -256,12 +256,15 @@ def generate_economic_synthesis(
     change_val: float,
     relevant_tickers: List[str],
     api_key: Optional[str] = None,
+    use_ai: bool = True,
 ) -> str:
     """One plain sentence on why the reading matters. Gemini when a key is set, else a fixed line."""
-    token = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+    from pipeline.summarize import ai_stopped
+    token = (api_key or os.environ.get("GEMINI_API_KEY", "").strip()) if use_ai else ""
     ticker_str = ", ".join(relevant_tickers[:5]) if relevant_tickers else "the companies below"
 
-    if token:
+    # Once Gemini has said no this run (daily quota, bad key), asking again only spends more.
+    if token and not ai_stopped("gemini"):
         try:
             from pipeline.summarize import _gemini_request, _cached_model, grounded, GEMINI_BASE
             prompt = (
@@ -461,6 +464,15 @@ def collect_economic_indicators(
     tickers = _sensitive_tickers(watchlist)
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ")
     read: List[Dict[str, Any]] = []
+    # A reading that hasn't changed keeps its AI sentence, so Gemini is only asked when FRED has news.
+    stored: Dict[str, Tuple[str, str, str]] = {}
+    try:
+        with closing(get_db_connection(db_path)) as conn:
+            init_economic_schema(conn)
+            for r in conn.execute("SELECT indicator_id, formatted_value, observation_date, ai_synthesis FROM economic_indicators"):
+                stored[r["indicator_id"]] = (r["formatted_value"], r["observation_date"], r["ai_synthesis"] or "")
+    except Exception as exc:
+        logger.debug("No stored economy readings: %s", exc)
     for spec in INDICATORS:
         try:
             item = build_indicator(spec, fetch, today)
@@ -468,10 +480,14 @@ def collect_economic_indicators(
             logger.warning("Could not read %s from FRED, keeping the last reading: %s", spec["name"], exc)
             continue
         item["relevant_tickers"] = item["tickers_list"] = tickers.get(spec["indicator_id"], [])
-        item["ai_synthesis"] = generate_economic_synthesis(
-            spec["indicator_id"], item["name"], item["formatted_value"], item["change_direction"],
-            item["change_value"], item["relevant_tickers"],
-        )
+        args = (spec["indicator_id"], item["name"], item["formatted_value"], item["change_direction"],
+                item["change_value"], item["relevant_tickers"])
+        before = stored.get(spec["indicator_id"])
+        plain = generate_economic_synthesis(*args, use_ai=False)
+        if before and before[:2] == (item["formatted_value"], item["observation_date"]) and before[2] and before[2] != plain:
+            item["ai_synthesis"] = before[2]
+        else:
+            item["ai_synthesis"] = generate_economic_synthesis(*args)
         item["history_json"] = json.dumps(item["history"])
         read.append(item)
 
@@ -495,6 +511,8 @@ def collect_economic_indicators(
                 ),
             )
         conn.commit()
+    from pipeline.summarize import save_ai_usage
+    save_ai_usage(db_path)
     logger.info("Economic indicators read from FRED: %d of %d", len(read), len(INDICATORS))
     return read
 
