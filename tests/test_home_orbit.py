@@ -119,10 +119,10 @@ def _render_with(tmp_path, performance_data):
     return Path(out).read_text(encoding="utf-8")
 
 
-def test_home_says_welcome_with_the_slogan(tmp_path):
+def test_home_says_what_the_site_does(tmp_path):
     html = _render_with(tmp_path, {})
-    assert ">Welcome!</h1>" in html
-    assert "We keep you informed about the stocks you follow." in html
+    assert ">Follow companies through what they publish.</h1>" in html
+    assert "every figure checked against its source." in html
 
 
 def test_no_price_data_draws_no_moves_rather_than_fake_zeros(tmp_path):
