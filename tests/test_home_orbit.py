@@ -4,6 +4,8 @@ import re
 from datetime import date
 from pathlib import Path
 
+import yaml
+
 from pipeline.db import init_db
 from pipeline.render import INDEX_TEMPLATE, _heat_class, _next_earnings, _orbit_companies, _sparkline_points, render_dashboard, _figures_html, _story_text
 
@@ -208,3 +210,23 @@ def test_search_results_unhide_when_shown():
     """Hidden always wins in the stylesheet, so showing the results has to drop the attribute too."""
     assert "liveResults.hidden = false; liveResults.style.display = 'block';" in INDEX_TEMPLATE
     assert '<div id="liveSearchResults" hidden></div>' in INDEX_TEMPLATE
+
+
+def test_a_long_watchlist_map_shows_the_best_and_worst_and_the_rest_on_request(tmp_path):
+    symbols = [t["symbol"] for t in yaml.safe_load(Path("data/watchlist.yaml").read_text(encoding="utf-8"))["tickers"]]
+    html = _render_with(tmp_path, _perf(*[(sym, 50.0 - i / 3) for i, sym in enumerate(symbols)]))
+    grid = html[html.index('<ul class="heat-grid'):]
+    grid = grid[:grid.index("</ul>")]
+    assert grid.startswith('<ul class="heat-grid heat-folded">')
+    tiles = re.findall(r'<li data-symbol="([^"]+)"[^>]*?( class="heat-mid")?>', grid)
+    assert len(tiles) == len(symbols), "every company is still on the page"
+    shown = [sym for sym, mid in tiles if not mid]
+    assert shown == symbols[:20] + symbols[-20:], "the 20 best and the 20 worst"
+    assert f">Show the other {len(symbols) - 40}</button>" in grid
+    assert grid.index("heat-more") < grid.index(f'data-symbol="{symbols[20]}"')
+    assert "unfoldHeat:" in html
+
+
+def test_a_short_watchlist_map_is_not_folded(tmp_path):
+    html = _render_with(tmp_path, _perf(("NVDA", -20.0), ("AAPL", 14.3)))
+    assert '<ul class="heat-grid">' in html and 'data-click="unfoldHeat"' not in html

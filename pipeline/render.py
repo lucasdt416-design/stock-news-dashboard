@@ -1831,6 +1831,11 @@ SHARED_CSS = """
     .heat-tile:hover { opacity: 1 !important; transform: translateY(-1px); box-shadow: 0 0 0 2px var(--text-primary); }
     .heat-ticker { font-size: 1.05rem; }
     .heat-move { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+    .heat-folded .heat-mid { display: none; }
+    .heat-more-row { grid-column: 1 / -1; display: none; }
+    .heat-folded .heat-more-row { display: block; }
+    .heat-more { width: 100%; padding: 0.7rem 1rem; border: 1px dashed var(--border-card); border-radius: 8px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.95rem; cursor: pointer; }
+    .heat-more:hover { color: var(--text-primary); border-color: var(--text-primary); }
     .home-trending { max-width: 1180px; padding: 0 1.5rem; margin-bottom: 1rem; }
     .home-trending .trend-list { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
     @media (min-width: 641px) and (max-width: 1024px) {
@@ -1941,6 +1946,7 @@ const PAGE_ACTIONS = {
     resetFeed: () => resetFeed(),
     pickSector: el => pickSector(el),
     finishPicker: () => finishPicker(),
+    unfoldHeat: el => { el.closest('.heat-grid')?.classList.remove('heat-folded'); },
     skipPicker: () => skipPicker(),
     setView: el => setView(el.dataset.view),
     toggleMobileNav: () => toggleMobileNav(),
@@ -2677,9 +2683,15 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
       <section class="home-heat" aria-labelledby="homeHeatHeading">
         <h2 class="heat-heading" id="homeHeatHeading">{{ risers }} up, {{ fallers }} down</h2>
         <p class="heat-sub">Your watchlist over the last 3 months, best to worst.</p>
-        <ul class="heat-grid">
+        {# A long watchlist shows its 20 best and 20 worst, and the rest on request. #}
+        {% set heat_n = watchlist_moves|length %}
+        {% set heat_fold = heat_n > HEAT_FOLD_OVER %}
+        <ul class="heat-grid{% if heat_fold %} heat-folded{% endif %}">
           {% for co in watchlist_moves %}
-          <li data-symbol="{{ co.symbol }}" data-move="{{ co.move_pct }}"><a class="heat-tile {{ heat_class(co.move_pct) }}" href="{{ company_url(co.symbol) }}" title="{{ co.name }}"><span class="heat-ticker">{{ co.symbol }}</span><span class="heat-move">{{ "%+.1f"|format(co.move_pct) }}%</span></a></li>
+          {% if heat_fold and loop.index0 == HEAT_FOLD_KEEP %}
+          <li class="heat-more-row"><button class="heat-more" type="button" data-click="unfoldHeat">Show the other {{ heat_n - 2 * HEAT_FOLD_KEEP }}</button></li>
+          {% endif %}
+          <li data-symbol="{{ co.symbol }}" data-move="{{ co.move_pct }}"{% if heat_fold and HEAT_FOLD_KEEP <= loop.index0 < heat_n - HEAT_FOLD_KEEP %} class="heat-mid"{% endif %}><a class="heat-tile {{ heat_class(co.move_pct) }}" href="{{ company_url(co.symbol) }}" title="{{ co.name }}"><span class="heat-ticker">{{ co.symbol }}</span><span class="heat-move">{{ "%+.1f"|format(co.move_pct) }}%</span></a></li>
           {% endfor %}
         </ul>
       </section>
@@ -2999,6 +3011,8 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
       // The 3-month grid narrows to followed companies too.
       const tiles = [...document.querySelectorAll('.heat-grid li[data-symbol]')];
       const narrow = forYou && follows.size > 0;
+      const heatGrid = document.querySelector('.heat-grid');
+      if (heatGrid && narrow) heatGrid.classList.remove('heat-folded');
       let up = 0;
       let down = 0;
       tiles.forEach(li => {
@@ -7000,6 +7014,9 @@ def _calendar_agenda(events: List[Dict[str, Any]], names: Dict[str, str], today:
 
 
 FEED_DAYS = 30
+# Home's 3-month map: past this many companies it shows the best and worst few, and the rest on request.
+HEAT_FOLD_OVER = 60
+HEAT_FOLD_KEEP = 20
 HOME_STORIES_PER_COMPANY = 6
 HOME_ITEM_FIELDS = ("ticker", "related_tickers_list", "source", "category", "score", "published_date", "created_at",
                     "url", "clean_headline", "story_text", "ai_summary", "form_or_type")
@@ -7666,6 +7683,8 @@ def render_dashboard(
         "feed_categories": Counter(it.get("category") or "Other" for it in feed_items).most_common(),
         "next_earnings": _next_earnings(calendar_events),
         "heat_class": _heat_class,
+        "HEAT_FOLD_OVER": HEAT_FOLD_OVER,
+        "HEAT_FOLD_KEEP": HEAT_FOLD_KEEP,
         "figures": _figures_html,
         "watchlist_moves": sorted(
             (c for c in enriched_watchlist if c["move_pct"] is not None),
