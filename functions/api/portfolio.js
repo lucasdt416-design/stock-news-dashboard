@@ -14,11 +14,19 @@
  */
 
 import { createGuard, json } from "../_shared/guard.js";
-import { accountsEnabled, currentUser, notAvailable, nowIso, refuseForeignWrite } from "../_shared/account.js";
+import {
+  accountsEnabled, currentUser, notAvailable, nowIso, readJson, refuseForeignWrite, safely,
+} from "../_shared/account.js";
 import { MAX_BODY_BYTES, cleanDoc } from "../_shared/portfolio_doc.js";
 
 const PRIVATE = { "Cache-Control": "no-store, private" };
 const writes = createGuard({ header: "X-Portfolio", cacheSeconds: 1, maxPerVisitor: 30, maxUpstream: 100000 });
+const reads = createGuard({ header: "X-Portfolio-Read", cacheSeconds: 1, maxPerVisitor: 60, maxUpstream: 100000 });
+const visitors = createGuard({ header: "X-Portfolio-Visitor", cacheSeconds: 1, maxPerVisitor: 120, maxUpstream: 100000 });
+
+function busyVisitor(context) {
+  return !visitors.allowVisitor(context.request.headers.get("CF-Connecting-IP") || "", Date.now());
+}
 
 async function readSaved(db, userId) {
   const row = await db.prepare("SELECT doc, rev FROM portfolios WHERE user_id = ?").bind(userId).first();
@@ -30,9 +38,13 @@ async function readSaved(db, userId) {
 
 export async function onRequestGet(context) {
   if (!accountsEnabled(context.env)) return notAvailable(context);
-  const user = await currentUser(context);
-  if (!user) return json({ error: "Not signed in." }, 401, context, PRIVATE);
-  return json(await readSaved(context.env.DB, user.id), 200, context, PRIVATE);
+  if (busyVisitor(context)) return json({ error: "Too many requests. Try again in a minute." }, 429, context, PRIVATE);
+  return safely(context, async () => {
+    const user = await currentUser(context);
+    if (!user) return json({ error: "Not signed in." }, 401, context, PRIVATE);
+    if (!reads.allowVisitor(user.id, Date.now())) return json({ error: "Too many requests. Try again in a minute." }, 429, context, PRIVATE);
+    return json(await readSaved(context.env.DB, user.id), 200, context, PRIVATE);
+  });
 }
 
 export async function onRequestPut(context) {
@@ -40,21 +52,26 @@ export async function onRequestPut(context) {
   if (!accountsEnabled(env)) return notAvailable(context);
   const refused = refuseForeignWrite(context);
   if (refused) return refused;
-  if (!/^application\/json\b/i.test(request.headers.get("Content-Type") || "")) {
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get("Content-Type") || "")) {
     return json({ error: "Send JSON." }, 415, context);
   }
+  if (busyVisitor(context)) return json({ error: "Too many requests. Try again in a minute." }, 429, context);
+  return safely(context, save);
+}
+
+async function save(context) {
+  const { env, request } = context;
   const user = await currentUser(context);
   if (!user) return json({ error: "Not signed in." }, 401, context);
   const now = Date.now();
   if (!writes.allowVisitor(user.id, now)) {
     return json({ error: "Too many saves. Try again in a minute." }, 429, context, { "Retry-After": writes.visitorRetryAfter(user.id, now) });
   }
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) return json({ error: "That portfolio is too big to save." }, 413, context);
-  let body = null;
-  try { body = JSON.parse(text); } catch { body = null; }
-  const baseRev = body && Number.isInteger(body.rev) && body.rev >= 0 ? body.rev : -1;
-  if (!body || baseRev < 0 || !body.doc || typeof body.doc !== "object") {
+  const read = await readJson(request, MAX_BODY_BYTES);
+  if (read.tooBig) return json({ error: "That portfolio is too big to save." }, 413, context);
+  const body = read.bad ? null : read.value;
+  const baseRev = body && typeof body === "object" && Number.isSafeInteger(body.rev) && body.rev >= 0 ? body.rev : -1;
+  if (!body || baseRev < 0 || !body.doc || typeof body.doc !== "object" || Array.isArray(body.doc)) {
     return json({ error: "Expected { doc, rev }." }, 400, context);
   }
   const { doc, dropped } = cleanDoc(body.doc, now);

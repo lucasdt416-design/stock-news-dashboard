@@ -98,7 +98,7 @@ def test_only_the_intended_routes_are_deployed():
         os.path.join("api", "auth", "callback.js"): {"onRequestGet", "onRequest"},
         os.path.join("api", "auth", "logout.js"): {"onRequestPost", "onRequest"},
     }
-    shared = [os.path.join("_shared", name) for name in ("account.js", "guard.js", "portfolio_doc.js")]
+    shared = [os.path.join("_shared", name) for name in ("account.js", "google_id_token.js", "guard.js", "portfolio_doc.js")]
     assert files == sorted(list(routes) + shared)
     for name in shared:
         assert "onRequest" not in (ROOT / "functions" / name).read_text(encoding="utf-8"), name

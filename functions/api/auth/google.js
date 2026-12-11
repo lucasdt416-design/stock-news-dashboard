@@ -11,7 +11,7 @@
 
 import { createGuard, json } from "../../_shared/guard.js";
 import {
-  STATE_COOKIE, STATE_MINUTES, accountsEnabled, notAvailable, nowIso, randomToken, redirect, setCookie, sha256,
+  STATE_COOKIE, STATE_MINUTES, accountsEnabled, notAvailable, nowIso, randomToken, redirect, safely, setCookie, sha256,
 } from "../../_shared/account.js";
 
 export const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -23,8 +23,12 @@ export function callbackUrl(context) {
 }
 
 export async function onRequestGet(context) {
+  if (!accountsEnabled(context.env)) return notAvailable(context);
+  return safely(context, start, () => redirect("/portfolio.html?signin=failed#holdings"));
+}
+
+async function start(context) {
   const { env, request } = context;
-  if (!accountsEnabled(env)) return notAvailable(context);
   const now = Date.now();
   if (!guard.allowVisitor(request.headers.get("CF-Connecting-IP") || "", now)) {
     return json({ error: "Too many sign-in attempts. Try again in a minute." }, 429, context);

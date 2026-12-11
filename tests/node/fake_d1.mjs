@@ -25,11 +25,15 @@ export function fakeD1() {
   return {
     raw: db,
     prepare(sql) { return new Statement(db, sql); },
+    // Like D1, a batch runs all at once in one transaction: nothing else runs in between.
     async batch(statements) {
       db.exec("BEGIN");
       try {
         const out = [];
-        for (const s of statements) out.push(await s.run());
+        for (const s of statements) {
+          const info = db.prepare(s.sql).run(...s.params);
+          out.push({ success: true, meta: { changes: Number(info.changes) } });
+        }
         db.exec("COMMIT");
         return out;
       } catch (e) {
