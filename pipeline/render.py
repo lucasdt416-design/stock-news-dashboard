@@ -42,6 +42,8 @@ logger = logging.getLogger(__name__)
 # outside host sees who opens a chart page. The file is copied into site/ on each render.
 CHART_JS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "chart-4.4.7.umd.min.js")
 CHART_JS_URL = "vendor/chart-4.4.7.umd.min.js"
+SERVICE_WORKER_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sw.js")
+ICONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons")
 with open(CHART_JS_FILE, "rb") as _chart_js:
     CHART_JS_INTEGRITY = "sha384-" + base64.b64encode(hashlib.sha384(_chart_js.read()).digest()).decode("ascii")
 CHART_JS_TAG_ATTRS = f'"{CHART_JS_URL}" integrity="{CHART_JS_INTEGRITY}" crossorigin="anonymous"'
@@ -2592,6 +2594,9 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Search your watchlist and see the top stories, upcoming events and the economy.">
   <title>StockPulse: keeping you informed</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + """
@@ -3887,6 +3892,9 @@ ANALYTICS_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Coverage by company and category, peer performance, and pipeline health.">
   <title>StockPulse — Analytics</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231b1a17'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23f6f4ee' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script src="""+CHART_JS_TAG_ATTRS+"""></script>
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
@@ -4542,6 +4550,9 @@ NEWS_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Every story on your watchlist, ranked by importance, with filters and summaries.">
   <title>StockPulse — The feed</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + """
@@ -4936,6 +4947,9 @@ CALENDAR_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Upcoming earnings calls, dividends, conferences, and SEC deadlines for your watchlist.">
   <title>StockPulse — Calendar</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + """
@@ -5172,6 +5186,9 @@ MOVES_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Each company's price over three months, its biggest days, and what was published on them.">
   <title>StockPulse — Moves</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + MOVES_CSS + """
@@ -5366,6 +5383,9 @@ ABOUT_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Why StockPulse exists, what it does and doesn't collect, and where its numbers come from.">
   <title>StockPulse — About</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + """
@@ -5413,6 +5433,7 @@ ABOUT_TEMPLATE = """<!DOCTYPE html>
           <li><strong>A few services see what any website involves.</strong> Cloudflare hosts the site, so like any host it receives your IP address and the pages you open. Everything else, the chart library included, is served from the site itself.</li>
           <li><strong>Your portfolio stays in this browser too.</strong> The stocks you hold, how many shares, what you paid and when are kept only on this device, along with the prices fetched for them and the day you last marked the Briefing read, and are never sent to us. The Briefing’s stories come from one file that is the same for everyone, and are matched to your holdings in your browser. “Remove everything” on <a href="portfolio.html">Your portfolio</a> clears them. The trades you log for Returns, and whether you chose to keep this browser in step with an account, are kept here the same way. The morning recap is worked out in your browser from those prices too, and only the day you last opened it is kept; if you share it as a picture or text, it shows percentages and tickers, never dollar amounts. To price a stock we don't list, its ticker (not how much you hold) is sent to our own server, which asks Yahoo Finance for its prices and Finnhub for its sector. That does show our server which tickers were asked about, though not by whom: it keeps no record, and your IP address is held briefly in memory only to stop overuse.</li>
           <li><strong>If you sign in with Google</strong>, which is optional, we keep your Google account's ID, email address and name, and the portfolio you save: your holdings and the trades you log, so you can see them on any device. Nobody else can see them. Google tells us only who you are, not anything else in your Google account. Signing in sets one cookie that keeps you signed in for 30 days; we store only a scrambled form of it. If you turn on the calendar link, we keep a scrambled form of its secret too; anyone with the link can see which stocks you hold (not how many or what you paid), and making a new link or turning it off stops the old one at once. “Sign out” ends your session, and “Delete my account” on <a href="portfolio.html">Your portfolio</a> erases everything we hold about you at once, the calendar link included; Cloudflare’s database backups can keep a copy for up to 30 days after that, and nobody looks at them.</li>
+          <li><strong>If you turn on phone or browser alerts</strong>, which are optional and need no account, we keep the alert address your browser gives us for that device, the keys that let us encrypt alerts to it, and the tickers you hold or watch (not how many or what you paid). Alerts reach your device through your browser’s own push service: Google for Chrome and Android, Apple for Safari and iPhone, Mozilla for Firefox or Microsoft for Edge on Windows. They carry only what happened, like “NVDA beat earnings estimates”. This browser remembers the tickers it last sent, so it only sends them again when they change. “Turn off” on <a href="portfolio.html">Your portfolio</a> deletes all of it at once, and we delete it ourselves when the push service says the device has gone.</li>
           <li><strong>Looking up a ticker that isn't listed</strong> sends what you typed, and nothing about you, to Finnhub to find it. Your IP address is held briefly in memory to stop the lookup being overused, and isn't stored.</li>
         </ul>
       </section>
@@ -5455,6 +5476,9 @@ ECONOMIC_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Economic indicators and the watchlist holdings each one touches.">
   <title>StockPulse — Economy</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + """
@@ -5757,6 +5781,9 @@ SETTINGS_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Choose the companies, sectors and kinds of story that show under For you.">
   <title>StockPulse — Your feed</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + """
@@ -5979,6 +6006,9 @@ COMPANY_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="Your watchlist by sector, with a file on each company: performance, stories, events, and relationships.">
   <title>StockPulse — Companies</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
 """ + SHARED_CSS + """
@@ -6269,6 +6299,9 @@ COMPANY_PAGE_TEMPLATE = """<!DOCTYPE html>
   <meta name="description" content="{{ co.name }} ({{ co.symbol }}): its latest results, news, filings, insider trades and price.">
   <title>{{ co.name }} ({{ co.symbol }}) — StockPulse</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script src="""+CHART_JS_TAG_ATTRS+"""></script>
   <script>""" + THEME_BOOT_JS + """</script>
   <style>
@@ -7448,6 +7481,9 @@ def _content_security_policy(html: str) -> str:
         "style-src " + " ".join(hashes["style"]),
         "img-src 'self' data:",
         "connect-src 'self'",
+        # The web app manifest and the alerts service worker (/sw.js), both from this site only.
+        "manifest-src 'self'",
+        "worker-src 'self'",
         "base-uri 'none'",
         "form-action 'none'",
         "frame-ancestors 'none'",
@@ -7525,7 +7561,40 @@ def _headers_file(policies: Dict[str, str], pattern_policies: Optional[Dict[str,
             lines += [path, f"  Content-Security-Policy: {policy}", ""]
     for pattern, policy in (pattern_policies or {}).items():
         lines += [pattern, f"  Content-Security-Policy: {policy}", ""]
+    # The service worker is checked for a new version on every visit, so a fix reaches everyone.
+    lines += ["/sw.js", "  Cache-Control: no-cache", "",
+              "/manifest.webmanifest", "  Content-Type: application/manifest+json; charset=utf-8", ""]
     return "\n".join(lines)
+
+
+WEB_APP_MANIFEST = {
+    "name": "StockPulse",
+    "short_name": "StockPulse",
+    "description": "Your stocks, what moved them and what's coming up.",
+    "id": "/portfolio.html",
+    "start_url": "/portfolio.html",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#1d1d1f",
+    "theme_color": "#1d1d1f",
+    "icons": [
+        {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    ],
+}
+
+
+def _write_app_files(site_dir: str) -> None:
+    """What makes the site installable on a phone: the manifest, its icons and the service worker
+    that shows alerts (pipeline/portfolio_alerts.js turns them on)."""
+    os.makedirs(os.path.join(site_dir, "icons"), exist_ok=True)
+    for name in sorted(os.listdir(ICONS_DIR)):
+        if name.endswith(".png"):
+            shutil.copyfile(os.path.join(ICONS_DIR, name), os.path.join(site_dir, "icons", name))
+    shutil.copyfile(SERVICE_WORKER_FILE, os.path.join(site_dir, "sw.js"))
+    with open(os.path.join(site_dir, "manifest.webmanifest"), "w", encoding="utf-8") as f:
+        json.dump(WEB_APP_MANIFEST, f, indent=2)
 
 
 def render_dashboard(
@@ -7546,6 +7615,7 @@ def render_dashboard(
         os.makedirs(site_dir, exist_ok=True)
     os.makedirs(os.path.join(site_dir, "vendor"), exist_ok=True)
     shutil.copyfile(CHART_JS_FILE, os.path.join(site_dir, CHART_JS_URL))
+    _write_app_files(site_dir)
 
     # 1. Fetch data from SQLite
     raw_items = get_all_news_items(limit=None, db_path=db_path)

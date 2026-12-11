@@ -16,7 +16,8 @@ _HERE = os.path.dirname(__file__)
 PORTFOLIO_SCRIPTS = ("portfolio_input.js", "portfolio_math.js", "portfolio_brief_logic.js", "portfolio_trades_logic.js",
                      "portfolio_app.js", "portfolio_xray.js", "portfolio_summary.js", "portfolio_brief.js", "portfolio_whatif.js",
                      "portfolio_trades.js", "portfolio_account.js", "portfolio_calendar.js",
-                     "portfolio_recap_logic.js", "portfolio_recap.js", "portfolio_watch_logic.js", "portfolio_watch.js")
+                     "portfolio_recap_logic.js", "portfolio_recap.js", "portfolio_watch_logic.js", "portfolio_watch.js",
+                     "portfolio_alerts.js")
 
 BRIEF_EVENT_DAYS = 45   # how far ahead "Coming up" looks
 BRIEF_MOVE_DAYS = 14    # how far back a big price day still counts as news
@@ -598,6 +599,15 @@ PORTFOLIO_BODY = """
         <p class="pf-note">The link works without signing in, so anyone who has it can see which stocks you hold (not how many or what you paid). Keep it private. Making a new link or turning it off stops the old one at once.</p>
       </section>
 
+      <section class="pf-section" id="pfAlerts" data-in="briefing" aria-labelledby="pfAlertsHeading" hidden>
+        <h2 class="settings-heading" id="pfAlertsHeading">StockPulse on your phone</h2>
+        <p class="pf-lead" id="pfAlertsInstall"></p>
+        <p class="pf-lead" id="pfAlertsText"></p>
+        <div class="pf-account-actions" id="pfAlertsActions"></div>
+        <p class="pf-status" id="pfAlertsSay" role="status" aria-live="polite" hidden></p>
+        <p class="pf-note" id="pfAlertsNote" hidden>Turning alerts on stores this device’s alert address and the tickers you hold or watch on StockPulse’s server, never how many shares or what you paid. Alerts travel through your browser’s own push service (Google, Apple, Mozilla or Microsoft). Turning them off deletes what was stored.</p>
+      </section>
+
       <section class="pf-hero" id="pfSummary" data-in="overview" aria-label="Your portfolio at a glance" hidden>
         <p class="pf-hero-label" id="pfHeroLabel">Your portfolio is worth</p>
         <p class="pf-hero-value" id="pfHeroValue"></p>
@@ -842,6 +852,9 @@ def build_portfolio_template(shared_css: str, navigation_html: str, shared_js: s
   <meta name="description" content="Put in the stocks you own and see what you're invested in. Your holdings stay in your browser.">
   <title>StockPulse — Your portfolio</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + theme_boot_js + """</script>
   <style>
 """ + shared_css + PORTFOLIO_CSS + """

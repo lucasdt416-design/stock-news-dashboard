@@ -45,13 +45,16 @@ def test_the_privacy_note_matches_the_code():
                     "stockpulse_trades", "stockpulse_sync",
                     # The morning recap: only the day it was last opened (pipeline/portfolio_recap.js)
                     "stockpulse_recap_seen",
+                    # Phone and browser alerts: the tickers last sent (pipeline/portfolio_alerts.js)
+                    "stockpulse_alerts",
                     # Quick actions (pipeline/quick_ui.js)
                     "stockpulse_resume", "stockpulse_restore", "stockpulse_company_tab", "stockpulse_send_last",
                     "stockpulse_lookup"}, keys - {"x"}
     for words in ("companies you follow", "what you've read", "your theme", "viewed recently",
                   "stocks you hold", "prices fetched for them", "last marked the Briefing read",
                   "the page you were last on", "the tab you last opened", "where you last used Send to",
-                  "The trades you log", "keep this browser in step with an account", "The morning recap"):
+                  "The trades you log", "keep this browser in step with an account", "The morning recap",
+                  "If you turn on phone or browser alerts", "the tickers it last sent"):
         assert words in ABOUT_TEMPLATE, words
 
 
@@ -68,7 +71,7 @@ def test_the_portfolio_note_says_what_is_and_is_not_sent():
     targets = set(re.findall(r"fetch\(\s*'([^']+)'", script))
     assert targets == {"data/prices/index.json", "data/prices/", "data/brief.json", "/api/history?ticker=", "/api/lookup?q="}, targets
     account = set(re.findall(r"acCall\(\s*'([^']+)'", script))
-    assert account == {"/api/account", "/api/portfolio", "/api/auth/logout", "/api/calendar"}, account
+    assert account == {"/api/account", "/api/portfolio", "/api/auth/logout", "/api/calendar", "/api/alerts"}, account
     # The calendar link carries no holdings: it's made and turned off with empty requests.
     for call in re.findall(r"acCall\('/api/calendar'[^)]*\)", script):
         assert "body" not in call, call
@@ -98,6 +101,30 @@ def test_holdings_only_leave_the_browser_for_a_signed_in_save():
     assert "the calendar link included" in about
 
 
+def test_alerts_send_only_tickers_and_the_device_address():
+    from pipeline.portfolio_page import PORTFOLIO_BODY, portfolio_scripts
+    script = portfolio_scripts()
+    alerts = script[script.index("const ALERTS_KEY"):]
+    # Every request alerts make goes through alPost or acCall, to the two alerts functions only.
+    assert set(re.findall(r"alPost\('([^']+)'", alerts)) == {"/api/alerts", "/api/alerts-test"}
+    assert "fetch(" not in alerts
+    # What's sent: the browser's subscription and the tickers, which are company tickers only.
+    sync = alerts[alerts.index("async function alSync"):]
+    sync = sync[:sync.index("\n}\n")]
+    assert "Object.assign(sub.toJSON(), { tickers })" in sync
+    picked = alerts[alerts.index("function alTickers"):]
+    picked = picked[:picked.index("\n}\n")]
+    assert not re.search(r"\.(sh|usd|paid|bought)\b", picked), picked
+    # Turning off and testing send only the address and the device's auth secret.
+    for name in ("async function alOff", "async function alTest"):
+        part = alerts[alerts.index(name):]
+        part = part[:part.index("\n}\n")]
+        assert "keys: { auth:" in part and "tickers" not in part, name
+    for text in (ABOUT_TEMPLATE, PORTFOLIO_BODY):
+        assert "push service" in text
+    assert "never how many shares or what you paid" in PORTFOLIO_BODY
+
+
 def test_the_shared_recap_never_carries_dollar_amounts():
     from pipeline.portfolio_page import portfolio_scripts
     script = portfolio_scripts()
@@ -109,7 +136,7 @@ def test_the_shared_recap_never_carries_dollar_amounts():
     for part in (draw, text):
         assert not re.search(r"\.change\b|\.value\b|pfMoney|rcMoney", part), part[:80]
     # The recap sends nothing: it reads prices the page already fetches, plus the two index funds by ticker.
-    recap = script[script.index("const RECAP_SEEN_KEY"):]
+    recap = script[script.index("const RECAP_SEEN_KEY"):script.index("const ALERTS_KEY")]
     assert "fetch(" not in recap and "acCall(" not in recap
 
 

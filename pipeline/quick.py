@@ -256,6 +256,9 @@ def build_compare_template(shared_css: str, navigation_html: str, shared_js: str
   <meta name="description" content="Compare up to four companies side by side: price, results, upcoming dates and top stories.">
   <title>Compare — StockPulse</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M6 19h6l3-9 3 13 2-4h6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d1d1f">
   <script>""" + theme_boot_js + """</script>
   <style>
 """ + shared_css + """

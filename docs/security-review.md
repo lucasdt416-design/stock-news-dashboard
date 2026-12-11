@@ -320,7 +320,32 @@ It makes no request of its own and stores only the day last viewed (`stockpulse_
 - The dividend forecast is worked out in the browser from the past year's dividends already in the
   price files and states its assumption (each company pays again what it paid) where it's shown.
 
-### How the frontend was tested
+### 29. Phone app and alerts (added 2026-12-11)
+- Alerts are optional and off until the site has VAPID keys and the database; every alerts route then
+  answers 503 (or 404 for the run) and the page doesn't offer them. No new required secret.
+- What's stored per device: the push address, its two public encryption values and the tickers (at
+  most 100, cleaned to ticker shape). No amounts, no account, no IP. The row is keyed by a SHA-256 of
+  the address. Turning off needs the device's `auth` secret as well as the address, so knowing an
+  address isn't enough to switch someone off; the test alert has the same check.
+- Server-side request forgery: the daily run only ever posts to an address that passed
+  `pushEndpointOk` when stored and again when sent: https, default port, no user info, at most 1,000
+  characters, and a host at Google's, Mozilla's, Apple's or Microsoft's push service. Redirects aren't
+  followed.
+- Writes come only from this site's own pages (`refuseForeignWrite`), are capped at 8 KB, 10 changes and
+  3 tests a minute per visitor, and 20,000 devices in all.
+- The run needs `Authorization: Bearer PUSH_RUN_SECRET` (compared in constant time, at least 32
+  characters, otherwise the route is a 404), handles at most 20 devices a call to stay inside
+  Cloudflare's free-plan limits, and marks a device done for the day only after a send was accepted, so
+  a failed one is retried next morning and a sent one isn't repeated. A device the push service calls
+  gone (404 or 410) is deleted.
+- Messages are encrypted to each device (RFC 8291, aes128gcm) and signed (VAPID, RFC 8292) with
+  WebCrypto. Tests decrypt with Node's own crypto, following the RFC step by step, and verify the
+  signature; during development the output was also decrypted with Mozilla's `http_ece` library.
+- An alert says what happened, from the public briefing, and never what to do. The service worker shows
+  it with `showNotification` (text only), opens only pages on this site when tapped, caches nothing and
+  handles no requests. Pages allow it with `worker-src 'self'` and the manifest with
+  `manifest-src 'self'`; `/sw.js` is served `no-cache` so a fix reaches everyone.
+
 `scripts/check_security.py` builds a database of hostile text and URLs (`<img onerror>`, `"><script>`,
 `</script>`, `<!--<script>`, `javascript:` in mixed case, `data:`, 20,000-character strings, control
 characters), loads every page in Chrome under the generated headers, attacks search, a mocked hostile
