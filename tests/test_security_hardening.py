@@ -1,6 +1,7 @@
 """Guards for the deployment, workflow and SQL hardening. See docs/security-review.md."""
 
 import ast
+import json
 import os
 import re
 import shutil
@@ -99,9 +100,13 @@ def test_only_the_intended_routes_are_deployed():
         os.path.join("api", "auth", "logout.js"): {"onRequestPost", "onRequest"},
         os.path.join("api", "calendar.js"): {"onRequestGet", "onRequestPost", "onRequestDelete", "onRequest"},
         os.path.join("api", "ical", "[token].js"): {"onRequestGet", "onRequest"},
+        os.path.join("api", "alerts.js"): {"onRequestGet", "onRequestPost", "onRequestDelete", "onRequest"},
+        os.path.join("api", "alerts-test.js"): {"onRequestPost", "onRequest"},
+        os.path.join("api", "alerts-run.js"): {"onRequestPost", "onRequest"},
     }
     shared = [os.path.join("_shared", name)
-              for name in ("account.js", "google_id_token.js", "guard.js", "ical.js", "portfolio_doc.js")]
+              for name in ("account.js", "alerts.js", "google_id_token.js", "guard.js", "ical.js", "portfolio_doc.js",
+                           "push_alerts.js", "web_push.js")]
     assert files == sorted(list(routes) + shared)
     for name in shared:
         assert "onRequest" not in (ROOT / "functions" / name).read_text(encoding="utf-8"), name
@@ -130,6 +135,20 @@ def test_rendered_site_contains_only_intended_files():
                 continue
             if path == Path(site) / "data" / "quick.json":
                 # Send to, Compare and the Home digest: each company's facts, the same for everyone.
+                continue
+            if path.parent == Path(site) / "icons":
+                # The home-screen icons, copied byte for byte from pipeline/icons.
+                assert path.suffix == ".png"
+                assert path.read_bytes() == (ROOT / "pipeline" / "icons" / path.name).read_bytes()
+                continue
+            if path == Path(site) / "sw.js":
+                # The alerts service worker, copied byte for byte from pipeline/sw.js.
+                assert path.read_bytes() == (ROOT / "pipeline" / "sw.js").read_bytes()
+                continue
+            if path == Path(site) / "manifest.webmanifest":
+                manifest = json.loads(path.read_text(encoding="utf-8"))
+                assert manifest["start_url"].startswith("/") and manifest["scope"] == "/"
+                assert all(icon["src"].startswith("/icons/") for icon in manifest["icons"])
                 continue
             if path == Path(site) / CHART_JS_URL:
                 # The chart library, copied byte for byte from pipeline/vendor and pinned by its hash.

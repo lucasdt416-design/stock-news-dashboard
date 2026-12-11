@@ -133,3 +133,15 @@ jobs:
           # Step 2: Deploy the static site directory (functions/ is bundled automatically by wrangler from repo root)
           echo "Deploying site/ directory and serverless functions to Cloudflare Pages..."
           npx --yes "$WRANGLER" pages deploy site --project-name="$CLOUDFLARE_PROJECT_NAME" --branch=main --commit-dirty=true
+
+      # Phone and browser alerts (optional): only runs once both secrets are set. A failure here
+      # never fails the run; devices that weren't reached are tried again the next morning.
+      - name: 📣 Send Phone and Browser Alerts
+        if: steps.deploy_config.outputs.enabled == 'true' && github.event_name != 'push'
+        continue-on-error: true
+        env:
+          SITE_URL: "${{ secrets.SITE_URL }}"
+          PUSH_RUN_SECRET: "${{ secrets.PUSH_RUN_SECRET }}"
+        run: |
+          sleep 30
+          python scripts/send_alerts.py
