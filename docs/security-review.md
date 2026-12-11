@@ -292,6 +292,19 @@ or replace the link, DELETE to turn it off) and `api/ical/[token].js` (the feed 
   an apostrophe before any cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (unless
   it's a plain number), so a ticker or note can't run as a spreadsheet formula (tested).
 
+### 27. Morning recap (added 2026-12-11)
+The Briefing tab's recap is worked out in the browser from prices the page already loads, plus the
+SPY and QQQ funds, now collected with the daily price files (QQQ is new to `collect_price_history`).
+It makes no request of its own and stores only the day last viewed (`stockpulse_recap_seen`).
+- The cards are built with `textContent` only; the one link (a story) goes through the same `http(s)`
+  check as the Briefing and opens with `noopener noreferrer`.
+- "Share as image" draws on a canvas in the browser and either hands the file to the device's share
+  menu or downloads it; "Copy as text" copies plain text. Both carry tickers and percentages and never
+  dollar amounts or share counts (tested against the source of both). Sharing still shows which
+  stocks someone holds, which is their choice to make; the card says what's in it.
+- The viewer is a modal with focus kept inside, Escape to close, arrow keys, a pause button, and no
+  automatic advance when the browser asks for reduced motion.
+
 ### How the frontend was tested
 `scripts/check_security.py` builds a database of hostile text and URLs (`<img onerror>`, `"><script>`,
 `</script>`, `<!--<script>`, `javascript:` in mixed case, `data:`, 20,000-character strings, control

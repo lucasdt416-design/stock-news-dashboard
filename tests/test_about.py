@@ -43,13 +43,15 @@ def test_the_privacy_note_matches_the_code():
                     "stockpulse_portfolio", "stockpulse_prices", "stockpulse_brief_seen",
                     # Returns and the optional account (pipeline/portfolio_trades.js, portfolio_account.js)
                     "stockpulse_trades", "stockpulse_sync",
+                    # The morning recap: only the day it was last opened (pipeline/portfolio_recap.js)
+                    "stockpulse_recap_seen",
                     # Quick actions (pipeline/quick_ui.js)
                     "stockpulse_resume", "stockpulse_restore", "stockpulse_company_tab", "stockpulse_send_last",
                     "stockpulse_lookup"}, keys - {"x"}
     for words in ("companies you follow", "what you've read", "your theme", "viewed recently",
                   "stocks you hold", "prices fetched for them", "last marked the Briefing read",
                   "the page you were last on", "the tab you last opened", "where you last used Send to",
-                  "The trades you log", "keep this browser in step with an account"):
+                  "The trades you log", "keep this browser in step with an account", "The morning recap"):
         assert words in ABOUT_TEMPLATE, words
 
 
@@ -92,7 +94,23 @@ def test_holdings_only_leave_the_browser_for_a_signed_in_save():
     assert "If you sign in with Google" in about and "optional" in about
     assert "Delete my account" in about and "Delete my account" in script
     assert "anyone with the link can see which stocks you hold" in about
+    assert "The morning recap is worked out in your browser" in about
     assert "the calendar link included" in about
+
+
+def test_the_shared_recap_never_carries_dollar_amounts():
+    from pipeline.portfolio_page import portfolio_scripts
+    script = portfolio_scripts()
+    # What can leave the page when someone shares: the picture and the text.
+    draw = script[script.index("function rcDraw"):]
+    draw = draw[:draw.index("\n}\n")]
+    text = script[script.index("  function asText(recap)"):]
+    text = text[:text.index("\n  }\n")]
+    for part in (draw, text):
+        assert not re.search(r"\.change\b|\.value\b|pfMoney|rcMoney", part), part[:80]
+    # The recap sends nothing: it reads prices the page already fetches, plus the two index funds by ticker.
+    recap = script[script.index("const RECAP_SEEN_KEY"):]
+    assert "fetch(" not in recap and "acCall(" not in recap
 
 
 def test_every_source_is_credited():

@@ -115,7 +115,7 @@ def test_weekly_prices_passed_off_as_monthly_are_refused():
     assert parse_monthly_history("TEST", chart) is None
 
 
-def test_collects_the_watchlist_and_spy_and_skips_what_fails(tmp_path):
+def test_collects_the_watchlist_spy_and_qqq_and_skips_what_fails(tmp_path):
     watchlist = tmp_path / "w.yaml"
     watchlist.write_text("tickers:\n  - symbol: AAA\n    name: A\n  - symbol: BBB\n    name: B\n", encoding="utf-8")
     asked = []
@@ -125,8 +125,8 @@ def test_collects_the_watchlist_and_spy_and_skips_what_fails(tmp_path):
         return None if symbol == "BBB" else parse_monthly_history(symbol, _chart(BARS))
 
     out = collect_price_history(str(watchlist), fetch=fetch, pause=0)
-    assert asked == ["AAA", "BBB", "SPY"]
-    assert sorted(out) == ["AAA", "SPY"]
+    assert asked == ["AAA", "BBB", "QQQ", "SPY"]
+    assert sorted(out) == ["AAA", "QQQ", "SPY"]
 
 
 def _record(symbol="TEST", months=None, price=12.5, **extra):

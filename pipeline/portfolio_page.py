@@ -14,7 +14,8 @@ _HERE = os.path.dirname(__file__)
 # In the order they run. Each later file may use what the earlier ones define.
 PORTFOLIO_SCRIPTS = ("portfolio_input.js", "portfolio_math.js", "portfolio_brief_logic.js", "portfolio_trades_logic.js",
                      "portfolio_app.js", "portfolio_xray.js", "portfolio_summary.js", "portfolio_brief.js", "portfolio_whatif.js",
-                     "portfolio_trades.js", "portfolio_account.js", "portfolio_calendar.js")
+                     "portfolio_trades.js", "portfolio_account.js", "portfolio_calendar.js",
+                     "portfolio_recap_logic.js", "portfolio_recap.js")
 
 BRIEF_EVENT_DAYS = 45   # how far ahead "Coming up" looks
 BRIEF_MOVE_DAYS = 14    # how far back a big price day still counts as news
@@ -155,6 +156,58 @@ PORTFOLIO_CSS = """
     .rt-amount.pos { color: var(--pos); }
     .rt-amount.neg { color: var(--neg); }
     #rtGainsYears { margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .rc-entry { margin: 0 0 1.25rem; }
+    .rc-open { display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+    .rc-open:hover { border-color: var(--border-card); }
+    .rc-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .rc-ring { flex: 0 0 auto; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--border-card); }
+    .rc-ring.rc-new { border-color: transparent; background: linear-gradient(var(--bg-base), var(--bg-base)) padding-box, conic-gradient(#34c759, #0a84ff, #bf5af2, #ff375f, #34c759) border-box; }
+    .rc-play { width: 0; height: 0; margin-left: 4px; border-style: solid; border-width: 9px 0 9px 15px; border-color: transparent transparent transparent var(--text-primary); }
+    .rc-open-text { display: flex; flex-direction: column; gap: 0.1rem; }
+    .rc-open-sub { color: var(--text-muted); font-size: 0.9rem; }
+    .rc-lock, .rc-lock body { overflow: hidden; }
+    .rc-view { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(0, 0, 0, 0.82); }
+    .rc-frame { position: relative; display: flex; flex-direction: column; width: min(100vw, 430px); height: min(100dvh, 860px); padding: 0.9rem 1.2rem 1.4rem; box-sizing: border-box; border-radius: 18px; background: linear-gradient(180deg, #0b1220, #1f2a44); color: #f8fafc; overflow: hidden; }
+    @media (max-width: 480px) { .rc-frame { border-radius: 0; } }
+    .rc-bars { display: flex; gap: 4px; margin-bottom: 0.7rem; }
+    .rc-bar { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
+    .rc-bar > i { display: block; width: 0; height: 100%; background: #fff; }
+    .rc-bar.rc-done > i { width: 100%; }
+    .rc-bar.rc-live > i { animation: rc-fill 6.5s linear forwards; }
+    .rc-paused .rc-bar.rc-live > i { animation-play-state: paused; }
+    @keyframes rc-fill { from { width: 0; } to { width: 100%; } }
+    @media (prefers-reduced-motion: reduce) { .rc-bar.rc-live > i { animation: none; width: 100%; } }
+    .rc-top { position: relative; z-index: 2; display: flex; align-items: center; gap: 0.6rem; }
+    .rc-title { margin: 0; font-weight: 700; font-size: 0.95rem; }
+    .rc-count { margin: 0 auto 0 0; color: #94a3b8; font-size: 0.85rem; }
+    .rc-chrome { min-height: 36px; padding: 0 0.6rem; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.12); color: #f8fafc; font: inherit; font-size: 0.85rem; cursor: pointer; }
+    .rc-chrome:focus-visible, .rc-action:focus-visible, .rc-tap:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+    .rc-card { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; pointer-events: none; animation: rc-in 0.25s ease-out; }
+    .rc-card a, .rc-card button { pointer-events: auto; }
+    @keyframes rc-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .rc-card { animation: none; } }
+    .rc-kicker { margin: 0; color: #93c5fd; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.8rem; }
+    .rc-big { margin: 0; font-size: clamp(3.2rem, 17vw, 5rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .rc-mid { margin: 0; font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .rc-line { margin: 0; font-size: 1.15rem; line-height: 1.45; color: #e2e8f0; }
+    .rc-headline { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+    .rc-note { margin: 0.4rem 0 0; font-size: 0.85rem; line-height: 1.4; color: #94a3b8; }
+    .rc-label { margin: 0.6rem 0 0; color: #94a3b8; font-size: 0.85rem; font-weight: 600; }
+    .rc-row { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.45rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-variant-numeric: tabular-nums; }
+    .rc-name { flex: 1; font-size: 1.25rem; font-weight: 700; }
+    .rc-when { flex: 0 0 6.5rem; color: #cbd5e1; }
+    .rc-small { font-size: 0.9rem; font-weight: 500; color: #94a3b8; }
+    .rc-pct { font-size: 1.35rem; font-weight: 700; }
+    .rc-card .pos, .rc-card .pos.rc-small { color: #34c759; }
+    .rc-card .neg, .rc-card .neg.rc-small { color: #ff5a52; }
+    .rc-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; }
+    .rc-action { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: #f8fafc; color: #0b1220; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; align-self: flex-start; }
+    .rc-action.rc-quiet { background: rgba(255, 255, 255, 0.14); color: #f8fafc; }
+    .rc-say { position: relative; z-index: 2; margin: 0; font-size: 0.85rem; color: #cbd5e1; }
+    .rc-tap { position: absolute; top: 4rem; bottom: 0; z-index: 0; width: 50%; padding: 0; border: 0; background: none; cursor: pointer; }
+    .rc-tap:disabled { cursor: default; }
+    .rc-tap-prev { left: 0; }
+    .rc-tap-next { right: 0; }
     #pfCalUrl { flex: 1 1 20rem; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
     #pfCalLinkRow .pf-note { flex-basis: 100%; }
     #rtAddRow #rtTicker { flex: 1 1 9rem; min-width: 0; }
@@ -422,6 +475,29 @@ PORTFOLIO_BODY = """
         <button type="button" data-click="pfView" data-view="exposure" aria-pressed="false">Exposure</button>
         <button type="button" data-click="pfView" data-view="what-if" aria-pressed="false">What if</button>
       </nav>
+
+      <section class="rc-entry" id="rcEntry" data-in="briefing" aria-label="Morning recap" hidden>
+        <button type="button" class="rc-open" data-click="rcOpen">
+          <span class="rc-ring" id="rcRing" aria-hidden="true"><span class="rc-play"></span></span>
+          <span class="rc-open-text"><strong>Your morning recap</strong><span class="rc-open-sub" id="rcOpenSub"></span></span>
+        </button>
+      </section>
+
+      <div class="rc-view" id="rcView" role="dialog" aria-modal="true" aria-labelledby="rcTitle" hidden>
+        <div class="rc-frame">
+          <div class="rc-bars" id="rcBars" aria-hidden="true"></div>
+          <div class="rc-top">
+            <p class="rc-title" id="rcTitle">Morning recap</p>
+            <p class="rc-count" id="rcCount"></p>
+            <button type="button" class="rc-chrome" id="rcPause" data-click="rcPause" aria-pressed="false">Pause</button>
+            <button type="button" class="rc-chrome" id="rcClose" data-click="rcClose">Close</button>
+          </div>
+          <div class="rc-card" id="rcCard" aria-live="polite"></div>
+          <p class="rc-say" id="rcSay" role="status" aria-live="polite" hidden></p>
+          <button type="button" class="rc-tap rc-tap-prev" id="rcPrev" data-click="rcPrev" aria-label="Previous card"></button>
+          <button type="button" class="rc-tap rc-tap-next" id="rcNext" data-click="rcNext" aria-label="Next card"></button>
+        </div>
+      </div>
 
       <section class="br" id="pfBrief" data-in="briefing" aria-labelledby="brLead" hidden>
         <div class="br-top">
