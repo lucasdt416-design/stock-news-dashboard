@@ -67,6 +67,8 @@ async function brLoad() {
     BRIEF.status = 'failed';
   }
   brRender();
+  // Other parts of the page that read the same file (the earnings recap, the watchlist).
+  if (typeof BRIEF.after === 'function') BRIEF.after();
 }
 
 // Holdings as the briefing needs them: the company each one is, and its share of the money.
@@ -109,10 +111,14 @@ function brMoveRow(move) {
   const market = !Number.isFinite(move.mk) ? '' : move.mk === 0 ? 'The S&P 500 was flat that day.'
     : `The S&P 500 was ${move.mk > 0 ? '+' : '−'}${Math.abs(move.mk)}% that day.`;
   const verdict = BR_VERDICT[move.v] ? `Moved ${BR_VERDICT[move.v]}.` : '';
+  // What was published around that day, as the company page's "why it moved" shows it. It was
+  // out then; that's all that's claimed.
+  const href = brHttp(move.wu);
+  const out = move.w ? [' Out that day: ', href ? pfEl('a', { href, target: '_blank', rel: 'noopener noreferrer', text: move.w }) : move.w] : [];
   return pfEl('li', { class: 'br-move' }, [
     pfEl('a', { class: 'br-ticker', href: companyHref(move.t), text: move.t }),
     pfEl('span', { class: 'br-move-pct ' + (move.m >= 0 ? 'pos' : 'neg'), text: `${move.m >= 0 ? '+' : '−'}${Math.abs(move.m)}%` }),
-    pfEl('span', { class: 'br-move-words', text: `${pfDay(move.d)}. ${verdict} ${market}`.trim() }),
+    pfEl('span', { class: 'br-move-words' }, [`${pfDay(move.d)}. ${verdict} ${market}`.trim(), ...out]),
     pfEl('span', { class: 'br-share', text: brShare(move.weight) }),
   ]);
 }
@@ -148,7 +154,7 @@ function brRender() {
   if (BRIEF.status !== 'ok') {
     lead.textContent = BRIEF.status === 'failed' ? 'The briefing couldn’t be loaded just now.' : 'Reading the latest stories…';
     sub.textContent = '';
-    ['brFirstWrap', 'brMovesWrap', 'brComingWrap', 'brRestWrap', 'brQuietWrap'].forEach(id => { document.getElementById(id).hidden = true; });
+    ['brResultsWrap', 'brFirstWrap', 'brMovesWrap', 'brComingWrap', 'brRestWrap', 'brQuietWrap'].forEach(id => { document.getElementById(id).hidden = true; });
     return;
   }
 

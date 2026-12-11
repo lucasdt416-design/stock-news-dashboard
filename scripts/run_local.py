@@ -41,6 +41,7 @@ from collectors.company_ir import collect_company_ir
 from collectors.edgar import collect_sec_edgar
 from collectors.edgar_details import enrich_filings
 from collectors.finnhub_news import collect_finnhub_news
+from collectors.earnings_calendar import collect_recent_results
 from collectors.stock_prices import collect_comparative_performance, collect_price_history
 from pipeline.calendar import build_forthcoming_calendar
 from pipeline.crossref import apply_supply_chain_cross_references
@@ -272,12 +273,20 @@ def main() -> None:
     stored = save_price_history(history.values(), db_path=str(db_file))
     logger.info("Monthly price history stored for %d tickers", stored)
 
+    # Earnings already reported this past week or so, with actual and expected figures, for the
+    # Briefing's earnings recap. Needs the free Finnhub key; without it the recap is simply absent.
+    recent_results = collect_recent_results(
+        [t["symbol"] for t in tickers if t.get("symbol")],
+        api_key=os.environ.get("FINNHUB_API_KEY", "").strip(),
+    )
+
     # 14. Stage 12: Render Static Dashboard (6 Static Pages)
     logger.info("--- Stage 12: Render Static Site (6 Pages: Home, Feed, Calendar, Economic, Company, Analytics) ---")
     output_html = render_dashboard(
         output_path=str(site_output),
         db_path=str(db_file),
         performance_data=performance_data,
+        recent_results=recent_results,
     )
     logger.info("Rendered static dashboard to %s", output_html)
     # Search and link-preview metadata, robots.txt and sitemap.xml (pipeline/seo.py).

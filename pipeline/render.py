@@ -20,6 +20,7 @@ from urllib.parse import quote
 import yaml
 from jinja2 import Template
 from markupsafe import Markup, escape
+from pipeline.earnings_recap import attach_reactions
 from pipeline.moves import build_deck
 from pipeline.normalize import clean_text
 from pipeline.portfolio_page import brief_data, build_portfolio_template, portfolio_data
@@ -7532,6 +7533,7 @@ def render_dashboard(
     db_path: Optional[str] = None,
     performance_data: Optional[Dict[str, Any]] = None,
     watchlist_path: Optional[str] = None,
+    recent_results: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
     """Render all 5 static HTML pages (Overview, Feed, Calendar, Macro, Company Detail) to disk."""
     if output_path is None:
@@ -7794,7 +7796,9 @@ def render_dashboard(
     os.makedirs(os.path.join(site_dir, "data"), exist_ok=True)
     with open(os.path.join(site_dir, "data", "brief.json"), "w", encoding="utf-8") as f:
         json.dump(brief_data(feed_items, get_forthcoming_calendar(limit=1000, db_path=db_path), moves_deck,
-                             generated.strftime("%Y-%m-%d")), f, separators=(",", ":"))
+                             generated.strftime("%Y-%m-%d"), today=generated.date(),
+                             results=attach_reactions(recent_results or [], performance_data)),
+                  f, separators=(",", ":"))
 
     # Each company's price, results, dates and top stories, for Send to, Compare and the Home digest.
     write_quick_data(site_dir, quick_data(enriched_watchlist, stories,
