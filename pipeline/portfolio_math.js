@@ -413,7 +413,60 @@ const PortfolioMath = (() => {
     };
   }
 
-  return { total, positions, sectors, concentration, monthAtOrBefore, gains, overlap, sameMoneyIn, dayChange, dividendIncome,
+  // The next 12 months of dividends if every company pays again what it paid over the past
+  // year, on the same calendar dates: each past ex-dividend date moved a year on, grouped by
+  // month, times the shares held now. That's an assumption, stated wherever this is shown; nothing
+  // is invented beyond it. Holdings whose dividends aren't known are named, not counted as zero.
+  //   items: [{ t, sh, from (its price date), dividends: [[YYYY-MM-DD, per share]] or null }]; today: 'YYYY-MM-DD'
+  function dividendForecast(items, today) {
+    const ISO = /^\d{4}-\d{2}-\d{2}$/;
+    if (!ISO.test(String(today || ''))) return null;
+    const nextYear = day => `${Number(day.slice(0, 4)) + 1}${day.slice(4) === '-02-29' ? '-02-28' : day.slice(4)}`;
+    const end = nextYear(today);
+    const usable = (items || []).filter(i => i.sh > 0);
+    const known = usable.filter(i => Array.isArray(i.dividends));
+    if (!known.length) return null;
+    const byMonth = new Map();
+    known.forEach(i => i.dividends.forEach(([day, perShare]) => {
+      if (!ISO.test(String(day || '')) || !(perShare > 0)) return;
+      const ahead = nextYear(day);
+      // Each list runs to its own price date, which can be a day or two behind today; the window
+      // starts there so every payment of the past year is counted exactly once.
+      const from = ISO.test(String(i.from || '')) && i.from < today ? i.from : today;
+      if (!(ahead > from && ahead <= nextYear(from))) return;
+      const month = ahead.slice(0, 7);
+      const entry = byMonth.get(month) || { month, amount: 0, parts: [] };
+      entry.amount += i.sh * perShare;
+      entry.parts.push({ t: i.t, day: ahead, amount: i.sh * perShare, perShare });
+      byMonth.set(month, entry);
+    }));
+    // Every month in the window, the empty ones too, so a quiet month reads as a quiet month.
+    const months = [];
+    const first = [today.slice(0, 7), ...byMonth.keys()].sort()[0];
+    let [y, m] = [Number(first.slice(0, 4)), Number(first.slice(5, 7))];
+    for (let n = 0; n <= 13; n += 1) {
+      const month = `${y}-${String(m).padStart(2, '0')}`;
+      if (month <= end.slice(0, 7)) {
+        const entry = byMonth.get(month) || { month, amount: 0, parts: [] };
+        entry.parts.sort((a, b) => a.day.localeCompare(b.day) || a.t.localeCompare(b.t));
+        months.push(entry);
+      }
+      m += 1;
+      if (m > 12) { m = 1; y += 1; }
+    }
+    while (months.length && months[months.length - 1].amount === 0 && months[months.length - 1].month === end.slice(0, 7)) months.pop();
+    if (months.length && months[0].amount === 0 && months[0].month === today.slice(0, 7) && months.length > 12) months.shift();
+    const total = sum(months.map(x => x.amount));
+    return {
+      total,
+      months,
+      busiest: months.reduce((best, x) => (x.amount > (best ? best.amount : 0) ? x : best), null),
+      none: known.filter(i => !i.dividends.some(d => d[1] > 0)).map(i => i.t).sort(),
+      unknown: usable.filter(i => !Array.isArray(i.dividends)).map(i => i.t).sort(),
+    };
+  }
+
+  return { total, positions, sectors, concentration, monthAtOrBefore, gains, overlap, sameMoneyIn, dayChange, dividendIncome, dividendForecast,
     addMonths, monthsApart, yearsSince, monthYearsAgo, yearlyRate, whatIf, whatIfPortfolio,
     valueSeries, lastMonths, changeSince };
 })();

@@ -6,6 +6,7 @@ put into the page as one inline script, which the page's Content-Security-Policy
 """
 
 import os
+import re
 from datetime import date, timedelta
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -15,7 +16,7 @@ _HERE = os.path.dirname(__file__)
 PORTFOLIO_SCRIPTS = ("portfolio_input.js", "portfolio_math.js", "portfolio_brief_logic.js", "portfolio_trades_logic.js",
                      "portfolio_app.js", "portfolio_xray.js", "portfolio_summary.js", "portfolio_brief.js", "portfolio_whatif.js",
                      "portfolio_trades.js", "portfolio_account.js", "portfolio_calendar.js",
-                     "portfolio_recap_logic.js", "portfolio_recap.js")
+                     "portfolio_recap_logic.js", "portfolio_recap.js", "portfolio_watch_logic.js", "portfolio_watch.js")
 
 BRIEF_EVENT_DAYS = 45   # how far ahead "Coming up" looks
 BRIEF_MOVE_DAYS = 14    # how far back a big price day still counts as news
@@ -93,6 +94,7 @@ def brief_data(
     deck: Optional[Dict[str, Any]],
     generated: str,
     today: Optional[date] = None,
+    results: Optional[Iterable[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """site/data/brief.json: what the Briefing tab ranks against the holdings, in the browser.
 
@@ -135,10 +137,21 @@ def brief_data(
     for card in (deck or {}).get("cards") or []:
         for day in card.get("days") or []:
             if day.get("date", "") >= since:
-                days.append({"t": card["symbol"], "d": day["date"], "m": day["move"], "mk": day.get("market"),
-                             "v": day.get("verdict")})
+                entry = {"t": card["symbol"], "d": day["date"], "m": day["move"], "mk": day.get("market"),
+                         "v": day.get("verdict")}
+                # The top story published around that day, as the deck shows it: what was out
+                # when the stock moved, never a claim that it caused the move.
+                top = next((st for st in day.get("stories") or [] if st.get("headline")), None)
+                if top:
+                    entry["w"] = str(top["headline"])[:200]
+                    if re.match(r"^https?://", str(top.get("url") or ""), re.I):
+                        entry["wu"] = str(top["url"])
+                days.append(entry)
     days.sort(key=lambda x: (x["d"], x["t"]), reverse=True)
-    return {"v": 1, "generated": generated, "stories": stories, "events": events, "days": days}
+    first = (today - timedelta(days=BRIEF_MOVE_DAYS)).isoformat()
+    reported = [r for r in results or [] if r.get("t") and first <= str(r.get("d") or "") <= today.isoformat()]
+    return {"v": 1, "generated": generated, "stories": stories, "events": events, "days": days,
+            "results": reported}
 
 
 PORTFOLIO_CSS = """
@@ -156,6 +169,21 @@ PORTFOLIO_CSS = """
     .rt-amount.pos { color: var(--pos); }
     .rt-amount.neg { color: var(--neg); }
     #rtGainsYears { margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .pf-subheading { margin: 1.5rem 0 0.4rem; font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+    .pf-forecast-tickers { color: var(--text-muted); font-size: 0.85rem; }
+    .br-results { list-style: none; margin: 0; padding: 0; }
+    .br-result { padding: 0.6rem 0; border-bottom: 1px solid var(--border-subtle); }
+    .br-result .br-why { margin: 0.2rem 0 0; }
+    .br-verdict { font-weight: 600; }
+    .br-verdict.pos, .wl-line .pos { color: var(--pos); }
+    .br-verdict.neg, .wl-line .neg { color: var(--neg); }
+    .wl-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.75rem; }
+    .wl-card { padding: 0.75rem 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+    .wl-head { display: flex; align-items: baseline; gap: 0.6rem; margin-bottom: 0.3rem; }
+    .wl-name { flex: 1; color: var(--text-secondary); font-size: 0.92rem; }
+    .wl-remove { flex: 0 0 auto; }
+    .wl-line { margin: 0.3rem 0 0; font-size: 0.92rem; line-height: 1.45; overflow-wrap: anywhere; }
+    .wl-next, .wl-quiet { color: var(--text-muted); }
     .rc-entry { margin: 0 0 1.25rem; }
     .rc-open { display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
     .rc-open:hover { border-color: var(--border-card); }
@@ -510,6 +538,12 @@ PORTFOLIO_BODY = """
         <h2 class="br-lead" id="brLead"></h2>
         <p class="br-sub" id="brSub"></p>
 
+        <div class="br-block" id="brResultsWrap" hidden>
+          <h3 class="br-label">Earnings results</h3>
+          <ul class="br-results" id="brResults"></ul>
+          <p class="pf-note">Actual and expected figures are from Finnhub’s earnings calendar. The stock’s move is its close on the first trading day after the report, against the day before.</p>
+        </div>
+
         <div class="br-block" id="brFirstWrap" hidden>
           <h3 class="br-label">Read these first</h3>
           <ol class="br-stories" id="brFirst"></ol>
@@ -537,6 +571,17 @@ PORTFOLIO_BODY = """
           <div id="brQuiet"></div>
         </div>
         <p class="pf-note br-foot" id="brSeenNote"></p>
+      </section>
+
+      <section class="pf-section" id="pfWatch" data-in="briefing" aria-labelledby="pfWatchHeading" hidden>
+        <h2 class="settings-heading" id="pfWatchHeading">Your watchlist</h2>
+        <p class="pf-lead" id="pfWatchLead"></p>
+        <div class="pf-add">
+          <input class="pf-input" id="pfWatchTicker" type="text" list="pfTickers" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" placeholder="Ticker, e.g. NVDA" aria-label="Company to watch">
+          <button type="button" class="setup-yes" data-click="wlAdd">Watch</button>
+        </div>
+        <ul class="wl-list" id="pfWatchList"></ul>
+        <p class="pf-note" id="pfWatchNote"></p>
       </section>
 
       <section class="pf-section" id="pfCal" data-in="briefing" aria-labelledby="pfCalHeading" hidden>
@@ -645,6 +690,12 @@ PORTFOLIO_BODY = """
         <ul class="pf-lines pf-money-bars" id="pfIncomeBars"></ul>
         <button type="button" class="pf-link" id="pfIncomeAll" data-click="pfIncomeAll" hidden>Show all</button>
         <p class="pf-note" id="pfIncomeNote"></p>
+        <div id="pfForecastWrap" hidden>
+          <h3 class="pf-subheading" id="pfForecastHeading">The next 12 months</h3>
+          <p class="pf-lead" id="pfForecastLead"></p>
+          <ul class="pf-lines pf-money-bars" id="pfForecastBars" aria-labelledby="pfForecastHeading"></ul>
+          <p class="pf-note" id="pfForecastNote"></p>
+        </div>
       </section>
 {{ portfolio_sections }}
       <section class="pf-section pf-foot">

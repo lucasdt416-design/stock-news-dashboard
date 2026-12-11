@@ -198,3 +198,89 @@ def collect_finnhub_earnings_calendar(
         len(watchlist),
     )
     return events
+
+
+def _number(value: Any) -> Optional[float]:
+    """A real, finite number from Finnhub, or None. Booleans and text are not numbers."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    value = float(value)
+    return value if value == value and abs(value) != float("inf") else None
+
+
+def parse_reported_results(
+    raw_events: List[Dict[str, Any]],
+    symbols: List[str],
+    today: datetime.date,
+    days_back: int = 10,
+) -> List[Dict[str, Any]]:
+    """Results already reported in the past few days, for the companies StockPulse follows.
+
+    Only entries Finnhub gives an actual earnings per share for count as reported: a date with no
+    actual figure is a release that hasn't happened (or hasn't been recorded) yet, so nothing is
+    claimed for it. Estimates are kept only as Finnhub gives them; a missing one stays missing.
+    """
+    wanted = {s.upper() for s in symbols if s}
+    first = (today - datetime.timedelta(days=days_back)).isoformat()
+    out: Dict[tuple, Dict[str, Any]] = {}
+    for ev in raw_events or []:
+        if not isinstance(ev, dict):
+            continue
+        symbol = str(ev.get("symbol") or "").upper()
+        day = str(ev.get("date") or "")
+        if symbol not in wanted or not (first <= day <= today.isoformat()):
+            continue
+        try:
+            datetime.date.fromisoformat(day)
+        except ValueError:
+            continue
+        eps = _number(ev.get("epsActual"))
+        if eps is None:
+            continue
+        hour = str(ev.get("hour") or "").lower().strip()
+        quarter, year = ev.get("quarter"), ev.get("year")
+        out[(symbol, day)] = {
+            "t": symbol,
+            "d": day,
+            "hr": hour if hour in ("bmo", "amc", "dmh") else "",
+            "q": quarter if isinstance(quarter, int) and not isinstance(quarter, bool) and 1 <= quarter <= 4 else None,
+            "y": year if isinstance(year, int) and not isinstance(year, bool) and 1990 <= year <= 2100 else None,
+            "eps": eps,
+            "epsEst": _number(ev.get("epsEstimate")),
+            "rev": _number(ev.get("revenueActual")),
+            "revEst": _number(ev.get("revenueEstimate")),
+        }
+    return sorted(out.values(), key=lambda r: (r["d"], r["t"]), reverse=True)
+
+
+def collect_recent_results(
+    symbols: List[str],
+    api_key: Optional[str] = None,
+    days_back: int = 10,
+    today: Optional[datetime.date] = None,
+    fetch: Optional[Any] = None,
+) -> List[Dict[str, Any]]:
+    """Earnings reported in the past few days by the companies on the watchlist, with the actual
+    and expected figures, from one request to Finnhub's free earnings calendar (every company in
+    the date range; the watchlist ones are kept). [] when there's no key or Finnhub can't be read.
+    """
+    token = api_key or os.environ.get("FINNHUB_API_KEY", "").strip()
+    if not token:
+        return []
+    today = today or datetime.date.today()
+    first = (today - datetime.timedelta(days=days_back)).isoformat()
+    if fetch is None:
+        def fetch(from_date: str, to_date: str) -> List[Dict[str, Any]]:
+            url = f"{FINNHUB_EARNINGS_URL}?from={from_date}&to={to_date}&token={token}"
+            req = urllib.request.Request(url, headers={"User-Agent": DEFAULT_USER_AGENT})
+            try:
+                FINNHUB_LIMIT.wait()
+                with urllib.request.urlopen(req, timeout=20) as response:
+                    data = json.loads(response.read().decode("utf-8"))
+                    return data.get("earningsCalendar", []) or []
+            except Exception as e:  # noqa: BLE001 - any failure means "no results today"
+                logger.warning("Could not read recent earnings results from Finnhub: %s", e)
+                return []
+    results = parse_reported_results(fetch(first, today.isoformat()), symbols, today, days_back)
+    logger.info("Finnhub: %d earnings reports in the past %d days for watchlist companies", len(results), days_back)
+    return results

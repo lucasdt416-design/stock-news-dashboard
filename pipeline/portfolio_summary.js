@@ -239,6 +239,39 @@ function pfRenderIncome() {
   if (income.unknown.length) notes.push(`Not known, so not counted: ${pfList(income.unknown)}.`);
   if (PF.demo) notes.push('These are demo figures, not real ones.');
   document.getElementById('pfIncomeNote').textContent = notes.join(' ');
+  pfRenderForecast();
+}
+
+function pfMonthLabel(month) {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}
+
+// The next 12 months, month by month, if each company pays again what it paid over the past year.
+function pfRenderForecast() {
+  const wrap = document.getElementById('pfForecastWrap');
+  const f = SUM.forecast;
+  wrap.hidden = !(f && f.total > 0);
+  if (wrap.hidden) return;
+  // Name the biggest month only when one month stands out; with even payments there isn't one.
+  const busiest = f.busiest && f.months.filter(m => Math.abs(m.amount - f.busiest.amount) < 0.005).length === 1 ? f.busiest : null;
+  document.getElementById('pfForecastLead').textContent =
+    `If each company pays what it paid over the past year, the shares you hold now would bring in about ${pfMoney(f.total)} over the next 12 months.`
+    + (busiest ? ` The most comes in ${pfMonthLabel(busiest.month).replace(/ \d{4}$/, '')}: about ${pfMoney(busiest.amount)}.` : '');
+  const top = Math.max(...f.months.map(m => m.amount));
+  document.getElementById('pfForecastBars').replaceChildren(...f.months.map(m => pfEl('li', { class: 'pf-money-row' }, [
+    pfEl('span', { class: 'pf-money-label' }, [
+      pfEl('span', { text: pfMonthLabel(m.month) }),
+      m.parts.length ? pfEl('span', { class: 'pf-forecast-tickers', text: ` ${[...new Set(m.parts.map(p => p.t))].join(', ')}` }) : '',
+    ]),
+    pfSvg('svg', { class: 'pf-bar', viewBox: '0 0 100 4', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
+      [pfSvg('rect', { class: 'pf-bar-fill', x: 0, y: 0, width: top > 0 ? ((m.amount / top) * 100).toFixed(2) : '0', height: 4 })]),
+    pfEl('span', { class: 'pf-money-amount', text: m.amount > 0 ? pfMoney(m.amount) : '—' }),
+  ])));
+  const notes = ['Each month is when a stock is expected to go ex-dividend, going by last year’s dates; the cash usually arrives a few weeks after that. Companies can raise, cut or stop a dividend, so this is a guide, not a promise. Before tax.'];
+  if (f.unknown.length) notes.push(`Not known, so not counted: ${pfList(f.unknown)}.`);
+  if (PF.demo) notes.push('These are demo figures, not real ones.');
+  document.getElementById('pfForecastNote').textContent = notes.join(' ');
 }
 
 // One bar per holding, growing right from the zero line for a gain and left for a loss.
@@ -308,6 +341,7 @@ function pfRenderSummary() {
   const priced = rows.filter(r => r.priced);
   SUM.day = PortfolioMath.dayChange(priced.map(r => ({ t: r.h.t, sh: r.h.sh, price: r.info.price.value, date: r.info.price.date, previous: r.info.previous })));
   SUM.income = PortfolioMath.dividendIncome(priced.map(r => ({ t: r.h.t, sh: r.h.sh, value: r.value, dividends: r.info.dividends })));
+  SUM.forecast = PortfolioMath.dividendForecast(priced.map(r => ({ t: r.h.t, sh: r.h.sh, from: r.info.price.date, dividends: r.info.dividends })), brToday());
 
   const ranges = document.getElementById('pfRanges');
   ranges.hidden = !state.range;

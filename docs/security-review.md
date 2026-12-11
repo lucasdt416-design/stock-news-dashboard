@@ -305,6 +305,21 @@ It makes no request of its own and stores only the day last viewed (`stockpulse_
 - The viewer is a modal with focus kept inside, Escape to close, arrow keys, a pause button, and no
   automatic advance when the browser asks for reduced motion.
 
+### 28. Watchlist, earnings recap and dividend forecast (added 2026-12-11)
+- The watchlist is the existing Following list (`stockpulse_follow`), read and written through the
+  same `followState`/`updateFollowState` functions, so it adds no storage key and sends nothing. Only
+  symbols on the site's watchlist are accepted; anything else is refused with a message.
+- The earnings recap reads `results` in `data/brief.json`, built by the pipeline from one request to
+  Finnhub's free earnings calendar (`collect_recent_results`). Every figure is type-checked in Python
+  and again in the browser; a missing estimate gives no verdict rather than a guessed one. The stock's
+  reaction comes from the daily closes the pipeline already has, and is left out when the time of day
+  of the report isn't known or the next trading day hasn't happened.
+- Big days now carry the top story published around them (`w`, `wu`). The URL is kept only when it is
+  `http(s)` in Python, and the page checks it again (`brHttp`) before making a link; text is set with
+  `textContent`.
+- The dividend forecast is worked out in the browser from the past year's dividends already in the
+  price files and states its assumption (each company pays again what it paid) where it's shown.
+
 ### How the frontend was tested
 `scripts/check_security.py` builds a database of hostile text and URLs (`<img onerror>`, `"><script>`,
 `</script>`, `<!--<script>`, `javascript:` in mixed case, `data:`, 20,000-character strings, control
