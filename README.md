@@ -7,7 +7,7 @@
 [![Tests](https://github.com/lucasdt416-design/stock-news-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasdt416-design/stock-news-dashboard/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Live site: [stock-news-dashboard.pages.dev](https://stock-news-dashboard.pages.dev)**. No accounts, no ads, no tracking.
+**Live site: [stock-news-dashboard.pages.dev](https://stock-news-dashboard.pages.dev)**. No ads, no tracking, and no account needed (signing in with Google is optional, to keep your portfolio on every device).
 
 StockPulse is an open-source stock news dashboard and SEC filings tracker: earnings results read straight from 10-Q and 10-K filings, insider trades, press releases, an earnings calendar, an economy dashboard and a private portfolio checker, rebuilt every morning by a Python pipeline on GitHub Actions and served as a static site on Cloudflare Pages.
 
@@ -27,7 +27,7 @@ It follows the 300 largest companies in the S&P 500 and updates every morning.
 - **Company pages** show results read straight from 10-Q and 10-K filings, insider trades, press releases, upcoming dates, customers, suppliers and competitors, and three months against peers and the S&P 500.
 - **Calendar** lists earnings calls, dividends and filing deadlines.
 - **Economy** shows the Fed rate, the 10-year yield, inflation, oil and unemployment from FRED, and when the next releases are due.
-- **Your portfolio** is where you put in the stocks you own. It shows which sectors you're in, where the money is concentrated, bets your holdings share (the same customers, suppliers or themes), and gain or loss against the S&P 500. A calculator answers "what if I'd put $1,000 into this five years ago?". Your holdings stay in your browser.
+- **Your portfolio** is where you put in the stocks you own. It shows which sectors you're in, where the money is concentrated, bets your holdings share (the same customers, suppliers or themes), and gain or loss against the S&P 500. A calculator answers "what if I'd put $1,000 into this five years ago?". **Returns** takes your buys and sells (typed in, or your broker's history file) and shows what you've really made since your first trade, a yearly rate, and how the same money would have done in the S&P 500. Your holdings stay in your browser unless you sign in with Google, which keeps them in your account so they show on your phone and computer. Turning sign-in on is in [docs/accounts-setup.md](docs/accounts-setup.md).
 - **For you** covers the companies and sectors you follow, and can learn from what you read. All of that stays in your browser.
 
 ## Where the data comes from
@@ -104,10 +104,10 @@ If your copy lives at a different address, set `SITE_URL` (for example `https://
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # about 410 tests
+pytest                                   # about 450 tests
 python scripts/check_following.py       # walks through the site in a real browser (Playwright)
 python scripts/check_portfolio.py       # the same for Your portfolio, and checks what it sends
-node --test tests/node/*.test.mjs       # the site's two functions and the portfolio page's sums
+node --test tests/node/*.test.mjs       # the site's functions, sign-in and saving, and the portfolio page's sums
 ```
 
 ## Not investment advice

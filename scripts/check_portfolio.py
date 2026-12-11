@@ -70,6 +70,10 @@ async def run(site, out):
         status, body = history_reply(ticker, day)
         await route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
 
+    async def api_account(route):
+        # A copy of the site without accounts turned on, as before the owner sets them up.
+        await route.fulfill(status=200, content_type="application/json", body=json.dumps({"available": False}))
+
     async def api_lookup(route):
         q = parse_qs(urlparse(route.request.url).query).get("q", [""])[0]
         body = {"found": True, "symbol": "SPOT"} if q.lower() == "spotify" else {"found": False}
@@ -81,6 +85,7 @@ async def run(site, out):
             ctx = await browser.new_context(viewport={"width": 1280, "height": 1100})
             await ctx.route("**/api/history*", api_history)
             await ctx.route("**/api/lookup*", api_lookup)
+            await ctx.route("**/api/account*", api_account)
             pg = await ctx.new_page()
             pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "404" not in m.text else None)
             pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -437,6 +442,7 @@ async def run(site, out):
             # What left the browser
             sent = [u for m, u, body in requests if "/api/" in u]
             check(all(m == "GET" and body is None for m, u, body in requests), "every request is a plain GET with no body")
+            check(not await pg.is_visible("#pfAccount"), "with accounts off, no sign-in box shows")
             asked = sorted({parse_qs(urlparse(u).query).get("ticker", parse_qs(urlparse(u).query).get("q", [""]))[0] for u in sent})
             check(not ({"NVDA", "AAPL", "MSFT", "JPM", "Apple"} & set(asked)), f"watchlist companies are never sent to the server {asked}")
             check(all(set(parse_qs(urlparse(u).query)) <= {"ticker", "q"} for u in sent), "only a ticker or a name is ever in a request")
@@ -455,6 +461,7 @@ async def run(site, out):
             # Phone width
             phone = await browser.new_context(viewport={"width": 390, "height": 844})
             await phone.route("**/api/history*", api_history)
+            await phone.route("**/api/account*", api_account)
             await phone.add_init_script("""try { if (!localStorage.getItem('stockpulse_portfolio')) localStorage.setItem('stockpulse_portfolio', JSON.stringify({v: 1, holdings: [
                 {t: 'NVDA', sh: 12.5, paid: 900, bought: '2021-06'}, {t: 'BRK-B', sh: 3}, {t: 'VOO', sh: 4}, {t: 'JPM', sh: 20, paid: 5000}]})); } catch (e) {}""")
             small = await phone.new_page()

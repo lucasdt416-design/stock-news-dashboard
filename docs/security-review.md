@@ -147,7 +147,7 @@ in `pipeline/persist.py:366,446`, and `query` plus `conditions`, whose values ar
 ### 15. Deployment exposure (None)
 `site/` holds only the rendered pages, and `.db`, `.env`, source maps, logs and backups are not there.
 `functions/` has only `api/lookup.js` (and, since finding 24, `api/history.js` and the shared
-`_shared/guard.js`), with no debug routes. Both are now tested. `.gitignore` also now
+`_shared/guard.js`; since finding 25, the account routes), with no debug routes. Both are now tested. `.gitignore` also now
 covers `*.log`, `*.bak`, `*.map` and `.env.*`.
 
 ### 16. Dependencies (None)
@@ -222,6 +222,48 @@ it has the same protection as lookup, from the same code:
 - **Same limit as finding 2:** the counters are per Cloudflare isolate, and `Origin` can be forged
   outside a browser. The WAF rule in owner action 7 should cover `/api/history` as well as `/api/lookup`.
 
+### 25. Optional accounts and the saved portfolio (added 2026-12-11, hardened the same day)
+Five routes under `functions/api/` (`auth/google.js`, `auth/callback.js`, `auth/logout.js`, `account.js`,
+`portfolio.js`) let a visitor sign in with Google and keep their portfolio in Cloudflare D1. They are off
+until the owner sets the `DB` binding and both Google secrets; until then each answers
+`{"available":false}` and the page shows no sign-in. Setup is in `docs/accounts-setup.md`.
+- **Sign-in:** Google's authorization code flow with PKCE (S256), a random `state` kept in D1 and in a
+  10-minute `__Host-` cookie that must match (compared in constant time), and a `nonce`. Each state
+  works once and expires. Google is asked only for `openid email profile` and no refresh token.
+- **The ID token** (`_shared/google_id_token.js`) is checked fully even though it comes straight from
+  Google's token endpoint: the RS256 signature against Google's published keys (any other algorithm,
+  an unknown key ID, or a key or key URL inside the token is refused), `iss`, a single `aud` equal to
+  the client ID, `azp`, `exp`, `iat` not in the future, `nonce`, and a numeric `sub`. The account is
+  keyed on `sub`, never the email, and the email is kept only when Google marks it verified. Keys are
+  cached for as long as Google's Cache-Control says (at most a day); an unknown key ID refetches them at
+  most once a minute, and sign-ins that arrive together share one fetch. If the keys can't be fetched,
+  nobody is signed in.
+- **Sessions:** 32 random bytes in a `__Host-sp_session` cookie, HttpOnly, Secure, SameSite=Lax, 30 days.
+  D1 holds only its SHA-256, so a leaked database can't sign anyone in. A cookie that isn't the exact
+  shape of ours never reaches the database. Each sign-in issues a new token and ends any session the
+  browser already had, so a planted cookie is worthless afterwards. A person keeps at most 10 sessions;
+  expired ones are cleared. Sign-out deletes the row (expired or not); deleting the account deletes the
+  person, their sessions and their portfolio in one transaction.
+- **Writes:** sign-out, save and delete need an `Origin` header that is exactly the site's own address
+  (`ALLOWED_ORIGINS` doesn't count for these) and, where the browser sends `Sec-Fetch-Site`, it must
+  be `same-origin`. This is on top of SameSite. Saves must be `application/json`, are read no further
+  than 400 KB even when `Content-Length` lies, are limited to 30 a minute per person, and every holding
+  and trade is checked and trimmed on the server (200 holdings, 2,000 trades, real dates). A save
+  carries the revision it was based on, so two devices can't silently overwrite each other (409).
+- **Isolation:** every query is parameterised and filtered by the signed-in person's id, which comes
+  only from the session; ids in the address or body are ignored. Tests sign in two people and check
+  neither can read, change or delete the other's portfolio.
+- **Failures:** any database error becomes a plain message or `?signin=failed`, never Cloudflare's error
+  page or the error text. Two sign-ins for the same new person at once make one account.
+- **Rate limits:** per address on sign-in start and return (20 a minute), account (60) and portfolio
+  (120) routes, plus per person on reads and saves.
+- **Privacy:** the page sends holdings or trades only in the one save to `/api/portfolio`, only when
+  signed in (tested). Signing out removes the portfolio from that browser too, for shared computers.
+  The About page says what is kept, and that D1's backups can hold deleted rows for up to 30 days.
+- **Limits that remain:** rate limits are per isolate (finding 2); the owner's WAF rule should cover
+  `/api/auth/*`, `/api/account` and `/api/portfolio` too. The sign-in has been tested against a stand-in
+  for Google and D1, not the real ones, and the page hasn't been driven in a real browser here.
+
 ### How the frontend was tested
 `scripts/check_security.py` builds a database of hostile text and URLs (`<img onerror>`, `"><script>`,
 `</script>`, `<!--<script>`, `javascript:` in mixed case, `data:`, 20,000-character strings, control
@@ -266,7 +308,7 @@ Only you can do these, in GitHub or Cloudflare settings.
 
 **Cloudflare**
 6. **Scope the API token** to Cloudflare Pages: Edit on this account only, with an expiry date.
-7. **Add a rate-limiting rule** (Security, WAF) for `/api/lookup` and `/api/history`, for example 60
+7. **Add a rate-limiting rule** (Security, WAF) for `/api/lookup`, `/api/history`, `/api/auth/*`, `/api/account` and `/api/portfolio`, for example 60
    requests a minute per IP. This is the hard limit behind finding 2. It requires a custom domain on the zone; a `pages.dev`
    address alone can't have one.
 8. **Enable 2FA** on your Cloudflare account, if it isn't already.

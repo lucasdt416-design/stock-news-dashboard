@@ -41,12 +41,15 @@ def test_the_privacy_note_matches_the_code():
     assert keys <= {"stockpulse_follow", "stockpulse_reading", "stockpulse_theme", "stockpulse_recently_viewed",
                     "stockpulse_last_visit", "stockpulse_prev_visit", "stockpulse_probe",
                     "stockpulse_portfolio", "stockpulse_prices", "stockpulse_brief_seen",
+                    # Returns and the optional account (pipeline/portfolio_trades.js, portfolio_account.js)
+                    "stockpulse_trades", "stockpulse_sync",
                     # Quick actions (pipeline/quick_ui.js)
                     "stockpulse_resume", "stockpulse_restore", "stockpulse_company_tab", "stockpulse_send_last",
                     "stockpulse_lookup"}, keys - {"x"}
     for words in ("companies you follow", "what you've read", "your theme", "viewed recently",
                   "stocks you hold", "prices fetched for them", "last marked the Briefing read",
-                  "the page you were last on", "the tab you last opened", "where you last used Send to"):
+                  "the page you were last on", "the tab you last opened", "where you last used Send to",
+                  "The trades you log", "keep this browser in step with an account"):
         assert words in ABOUT_TEMPLATE, words
 
 
@@ -55,16 +58,36 @@ def test_the_portfolio_note_says_what_is_and_is_not_sent():
     # The page and the About page tell the same story: holdings stay put, a ticker we don't list is sent.
     for text in (ABOUT_TEMPLATE, PORTFOLIO_BODY):
         assert "not how much you hold" in text
-    assert "never sent to us" in PORTFOLIO_BODY and "not advice" in PORTFOLIO_BODY
-    # The only requests the page makes are to this site: its price files and its own two functions.
+    assert "Unless you sign in, your holdings and trades are kept in this browser and never sent to us" in PORTFOLIO_BODY
+    assert "not advice" in PORTFOLIO_BODY
+    # The only requests the page makes are to this site: its price files, its two lookup functions
+    # and, for someone who signs in, the account functions.
     script = portfolio_scripts()
     targets = set(re.findall(r"fetch\(\s*'([^']+)'", script))
     assert targets == {"data/prices/index.json", "data/prices/", "data/brief.json", "/api/history?ticker=", "/api/lookup?q="}, targets
+    account = set(re.findall(r"acCall\(\s*'([^']+)'", script))
+    assert account == {"/api/account", "/api/portfolio", "/api/auth/logout"}, account
+    assert script.count("fetch(") == len(re.findall(r"fetch\(\s*'", script)) + 1, "the one other fetch is acCall's"
     # (The SVG namespace is a name for drawing the charts, not an address anything is fetched from.)
     assert not re.search(r"https?://", script.replace("http://www.w3.org/2000/svg", "")), "the page's scripts name no outside address"
     # Only the ticker goes into a request: no shares, dollars, dates or costs.
     for call in re.findall(r"fetch\(([^;]+);", script):
         assert not re.search(r"\.(sh|usd|paid|bought)\b|holdings", call), call
+
+
+def test_holdings_only_leave_the_browser_for_a_signed_in_save():
+    from pipeline.portfolio_page import portfolio_scripts
+    script = portfolio_scripts()
+    # The one request that carries holdings or trades is the save to your own account,
+    # and it is only made after the account says you are signed in.
+    sends = re.findall(r"acCall\('/api/portfolio', \{[^}]*method: 'PUT'", script)
+    assert len(sends) == 1, sends
+    push = script[script.index("async function acPush"):]
+    push = push[:push.index("\n}\n")]
+    assert "ACCT.signedIn" in push, "nothing is sent unless you're signed in"
+    about = ABOUT_TEMPLATE
+    assert "If you sign in with Google" in about and "optional" in about
+    assert "Delete my account" in about and "Delete my account" in script
 
 
 def test_every_source_is_credited():
