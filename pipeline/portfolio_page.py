@@ -14,7 +14,7 @@ _HERE = os.path.dirname(__file__)
 # In the order they run. Each later file may use what the earlier ones define.
 PORTFOLIO_SCRIPTS = ("portfolio_input.js", "portfolio_math.js", "portfolio_brief_logic.js", "portfolio_trades_logic.js",
                      "portfolio_app.js", "portfolio_xray.js", "portfolio_summary.js", "portfolio_brief.js", "portfolio_whatif.js",
-                     "portfolio_trades.js", "portfolio_account.js")
+                     "portfolio_trades.js", "portfolio_account.js", "portfolio_calendar.js")
 
 BRIEF_EVENT_DAYS = 45   # how far ahead "Coming up" looks
 BRIEF_MOVE_DAYS = 14    # how far back a big price day still counts as news
@@ -152,6 +152,11 @@ PORTFOLIO_CSS = """
     .rt-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 8rem auto; align-items: center; gap: 0.2rem 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums; }
     .rt-day { color: var(--text-muted); font-size: 0.9rem; }
     .rt-amount { text-align: right; }
+    .rt-amount.pos { color: var(--pos); }
+    .rt-amount.neg { color: var(--neg); }
+    #rtGainsYears { margin-bottom: 0.75rem; flex-wrap: wrap; }
+    #pfCalUrl { flex: 1 1 20rem; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    #pfCalLinkRow .pf-note { flex-basis: 100%; }
     #rtAddRow #rtTicker { flex: 1 1 9rem; min-width: 0; }
     #rtAddRow #rtShares, #rtAddRow #rtAmount { flex: 1 1 7rem; min-width: 0; }
     @media (max-width: 640px) { .rt-row { grid-template-columns: 5.5rem minmax(0, 1fr) auto; } .rt-amount { grid-column: 2; text-align: left; } }
@@ -458,6 +463,20 @@ PORTFOLIO_BODY = """
         <p class="pf-note br-foot" id="brSeenNote"></p>
       </section>
 
+      <section class="pf-section" id="pfCal" data-in="briefing" aria-labelledby="pfCalHeading" hidden>
+        <h2 class="settings-heading" id="pfCalHeading">Your holdings in your calendar</h2>
+        <p class="pf-lead" id="pfCalText"></p>
+        <div class="pf-add" id="pfCalLinkRow" hidden>
+          <input class="pf-input" id="pfCalUrl" type="text" aria-label="Your private calendar link" readonly autocomplete="off" spellcheck="false">
+          <button type="button" class="setup-yes" data-click="calCopy">Copy link</button>
+          <a class="pf-link" id="pfCalWebcal" href="#">Open in Apple Calendar or Outlook</a>
+          <p class="pf-note">In Google Calendar on a computer: Other calendars, then +, then From URL, and paste the link. Calendar apps check for new dates every few hours.</p>
+        </div>
+        <div class="pf-account-actions" id="pfCalActions"></div>
+        <p class="pf-status" id="pfCalSay" role="status" aria-live="polite" hidden></p>
+        <p class="pf-note">The link works without signing in, so anyone who has it can see which stocks you hold (not how many or what you paid). Keep it private. Making a new link or turning it off stops the old one at once.</p>
+      </section>
+
       <section class="pf-hero" id="pfSummary" data-in="overview" aria-label="Your portfolio at a glance" hidden>
         <p class="pf-hero-label" id="pfHeroLabel">Your portfolio is worth</p>
         <p class="pf-hero-value" id="pfHeroValue"></p>
@@ -668,6 +687,15 @@ PORTFOLIO_RETURNS = """
         <button type="button" class="pf-link" id="rtShowAll" data-click="rtShowAll" hidden>Show all</button>
         <p class="pf-note" id="rtDropped" hidden></p>
         <button type="button" class="pf-link pf-danger" id="rtRemoveAll" data-click="rtRemoveAll" hidden>Remove all trades</button>
+      </section>
+
+      <section class="pf-section" id="rtGains" data-in="returns" aria-labelledby="rtGainsHeading" hidden>
+        <h2 class="settings-heading" id="rtGainsHeading">Gains and losses by year</h2>
+        <div class="pf-seg" id="rtGainsYears" role="group" aria-label="Year"></div>
+        <p class="pf-lead" id="rtGainsLead"></p>
+        <ul class="pf-list rt-list" id="rtGainsRows"></ul>
+        <button type="button" class="pf-link" data-click="rtDownloadGains">Download this year as a spreadsheet (CSV)</button>
+        <p class="pf-note">Worked out with average cost: what you paid for all the shares of a stock you held at the time, divided by the shares. That’s how Canada’s adjusted cost base works for identical shares, and the “average cost” choice at most brokers. Amounts are in the currency you entered, with nothing converted, and it doesn’t apply tax rules such as Canada’s superficial-loss rule or the US wash-sale rule. For information only, not tax advice: check it against your broker’s statements.</p>
       </section>
 """
 

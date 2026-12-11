@@ -23,7 +23,7 @@ export const STATE_COOKIE = "__Host-sp_oauth";
 export const SESSION_DAYS = 30;
 export const STATE_MINUTES = 10;
 export const MAX_SESSIONS = 10;
-const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
+export const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
 export function accountsEnabled(env) {
   return Boolean(env && env.DB && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
@@ -205,6 +205,7 @@ export async function findOrCreateUser(db, profile, now = Date.now()) {
 /** Removes a user and everything kept for them. */
 export async function deleteUser(db, userId) {
   await db.batch([
+    db.prepare("DELETE FROM calendar_feeds WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM portfolios WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM users WHERE id = ?").bind(userId),

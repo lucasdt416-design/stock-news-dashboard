@@ -168,3 +168,40 @@ test("a Fidelity history file: long action words and a separate Type column", ()
   assert.deepEqual(out.unread.map((u) => u.reason), ["no ticker"]);
   assert.match(T.fromTable(I.parseCsv("Symbol,Quantity\nNVDA,3", ","), I.normalizeTicker, TODAY).error, /date/);
 });
+
+test("gains by year use average cost, year by year, the way an adjusted cost base does", () => {
+  const T = loadPageScript("portfolio_trades_logic.js", "PortfolioTrades");
+  const trades = [
+    { id: "1", t: "AAA", side: "buy", d: "2023-01-10", sh: 10, amt: 1000 },   // 10 at $100
+    { id: "2", t: "AAA", side: "buy", d: "2023-06-01", sh: 10, amt: 2000 },   // 20 shares, $3,000, average $150
+    { id: "3", t: "AAA", side: "sell", d: "2023-09-01", sh: 4, amt: 800 },    // cost 4 x 150 = 600, gain 200
+    { id: "4", t: "AAA", side: "sell", d: "2024-03-01", sh: 6, amt: 600 },    // 16 left at $2,400; cost 900, loss 300
+    { id: "5", t: "BBB", side: "buy", d: "2024-01-05", sh: 5, amt: 500 },
+    { id: "6", t: "BBB", side: "sell", d: "2024-02-05", sh: 8, amt: 1600 },   // only 5 held: proceeds 1000, cost 500
+  ];
+  const years = T.gainsByYear(trades);
+  assert.deepEqual(years.map((y) => y.year), [2024, 2023]);
+  assert.deepEqual([years[1].proceeds, years[1].cost, years[1].gain], [800, 600, 200]);
+  assert.deepEqual([years[0].proceeds, years[0].cost, years[0].gain], [1600, 1400, 200]);
+  const bbb = years[0].sales.find((s) => s.t === "BBB");
+  assert.deepEqual(bbb, { t: "BBB", d: "2024-02-05", sh: 5, proceeds: 1000, cost: 500, gain: 500, partial: true });
+  assert.equal(years[0].sales.find((s) => s.t === "AAA").gain, -300);
+  assert.deepEqual(T.gainsByYear([{ id: "x", t: "AAA", side: "buy", d: "2024-01-01", sh: 1, amt: 1 }]), []);
+});
+
+test("the gains CSV can't smuggle a spreadsheet formula", () => {
+  const T = loadPageScript("portfolio_trades_logic.js", "PortfolioTrades");
+  const year = { year: 2024, proceeds: 10, cost: 5, gain: 5, sales: [
+    { t: "=HYPERLINK(\"x\")", d: "2024-01-02", sh: 1, proceeds: 10, cost: 5, gain: 5, partial: false },
+  ] };
+  const csv = T.gainsCsv(year);
+  const lines = csv.trim().split("\r\n");
+  assert.equal(lines[0], "Date sold,Ticker,Shares,Proceeds,Average cost of shares sold,Gain or loss,Note");
+  assert.equal(lines[1], '2024-01-02,"\'=HYPERLINK(""x"")",1,10.00,5.00,5.00,');
+  assert.equal(lines[2], "Total,,,10.00,5.00,5.00,");
+  const loss = T.gainsCsv({ year: 2024, proceeds: 1, cost: 4, gain: -3, sales: [
+    { t: "AAA", d: "2024-01-02", sh: 1, proceeds: 1, cost: 4, gain: -3, partial: false }] });
+  assert.ok(loss.includes(",1.00,4.00,-3.00,"), "a loss stays a number");
+  assert.ok(T.gainsCsv({ year: 2024, proceeds: 0, cost: 0, gain: 0, sales: [
+    { t: "-2+3", d: "2024-01-02", sh: 1, proceeds: 0, cost: 0, gain: 0, partial: false }] }).includes(",'-2+3,"));
+});

@@ -4,7 +4,7 @@
 // Prices come from the same place as the holdings' prices; a trade's amounts are never sent anywhere
 // but the signed-in person's own account.
 const TRADES_KEY = 'stockpulse_trades';
-const RT = { trades: [], dropped: 0, side: 'buy', showAll: false, saved: true, pending: null };
+const RT = { trades: [], dropped: 0, side: 'buy', showAll: false, saved: true, pending: null, gainsYear: 0 };
 const RT_FIRST_ROWS = 8;
 
 function rtToday() {
@@ -297,11 +297,48 @@ function rtRenderList() {
   dropped.textContent = RT.dropped ? `${plural(RT.dropped, 'saved trade', 'saved trades')} couldn’t be read and ${RT.dropped === 1 ? 'was' : 'were'} left out.` : '';
 }
 
+// ---- Gains and losses by year -------------------------------------------------------------------
+
+function rtRenderGains() {
+  const box = document.getElementById('rtGains');
+  if (!box) return;
+  const years = PortfolioTrades.gainsByYear(RT.trades);
+  box.hidden = !years.length;
+  if (!years.length) return;
+  if (!years.some(y => y.year === RT.gainsYear)) RT.gainsYear = years[0].year;
+  const year = years.find(y => y.year === RT.gainsYear);
+  document.getElementById('rtGainsYears').replaceChildren(...years.map(y => pfEl('button', {
+    type: 'button', 'aria-pressed': String(y.year === year.year), data: { click: 'rtGainsYear', year: String(y.year) }, text: String(y.year),
+  })));
+  document.getElementById('rtGainsLead').textContent =
+    `In ${year.year} you made ${plural(year.sales.length, 'sale', 'sales')} for ${pfMoney(year.proceeds)}. ` +
+    (year.gain >= 0 ? `That’s a gain of ${pfMoney(year.gain)}` : `That’s a loss of ${pfMoney(-year.gain)}`) +
+    ` on an average cost of ${pfMoney(year.cost)}.`;
+  document.getElementById('rtGainsRows').replaceChildren(...year.sales.slice().reverse().map(sale => pfEl('li', { class: 'rt-row' }, [
+    pfEl('span', { class: 'rt-day', text: pfDay(sale.d) }),
+    pfEl('span', { class: 'rt-what' }, [pfEl('strong', { text: sale.t }), ` ${pfShares(sale.sh)} ${sale.sh === 1 ? 'share' : 'shares'} sold for ${pfMoney(sale.proceeds)}, average cost ${pfMoney(sale.cost)}`,
+      sale.partial ? pfEl('span', { class: 'rt-day', text: ' (more than the trades show held; only those are counted)' }) : null]),
+    pfEl('span', { class: `rt-amount ${rtTone(sale.gain)}`, text: rtSigned(sale.gain) }),
+  ])));
+}
+
+function rtDownloadGains() {
+  const year = PortfolioTrades.gainsByYear(RT.trades).find(y => y.year === RT.gainsYear);
+  if (!year) return;
+  const blob = new Blob([PortfolioTrades.gainsCsv(year)], { type: 'text/csv;charset=utf-8' });
+  const link = pfEl('a', { href: URL.createObjectURL(blob), download: `stockpulse-gains-${year.year}.csv` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 function rtRender() {
   if (!document.getElementById('rtResult')) return;
   rtRenderResult();
   rtRenderMatch();
   rtRenderList();
+  rtRenderGains();
 }
 
 Object.assign(PAGE_ACTIONS.click, {
@@ -314,6 +351,8 @@ Object.assign(PAGE_ACTIONS.click, {
   rtCancelPreview: () => { RT.pending = null; rtRenderPreview(); },
   rtUseAsHoldings: () => rtUseAsHoldings(),
   rtShowAll: () => { RT.showAll = !RT.showAll; rtRenderList(); },
+  rtGainsYear: el => { RT.gainsYear = Number(el.dataset.year); rtRenderGains(); },
+  rtDownloadGains: () => rtDownloadGains(),
 });
 Object.assign(PAGE_ACTIONS.change, { rtReadFile: el => rtReadFile(el) });
 

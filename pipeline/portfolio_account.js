@@ -238,6 +238,7 @@ function acShow(message) {
   const say = document.getElementById('pfAccountSay');
   say.textContent = message || '';
   say.hidden = !message;
+  if (typeof calRender === 'function') calRender();
 }
 
 // What came back from Google, from the address (?signin=ok|failed|cancelled).
