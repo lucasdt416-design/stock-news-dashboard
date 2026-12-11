@@ -66,7 +66,10 @@ def test_the_portfolio_note_says_what_is_and_is_not_sent():
     targets = set(re.findall(r"fetch\(\s*'([^']+)'", script))
     assert targets == {"data/prices/index.json", "data/prices/", "data/brief.json", "/api/history?ticker=", "/api/lookup?q="}, targets
     account = set(re.findall(r"acCall\(\s*'([^']+)'", script))
-    assert account == {"/api/account", "/api/portfolio", "/api/auth/logout"}, account
+    assert account == {"/api/account", "/api/portfolio", "/api/auth/logout", "/api/calendar"}, account
+    # The calendar link carries no holdings: it's made and turned off with empty requests.
+    for call in re.findall(r"acCall\('/api/calendar'[^)]*\)", script):
+        assert "body" not in call, call
     assert script.count("fetch(") == len(re.findall(r"fetch\(\s*'", script)) + 1, "the one other fetch is acCall's"
     # (The SVG namespace is a name for drawing the charts, not an address anything is fetched from.)
     assert not re.search(r"https?://", script.replace("http://www.w3.org/2000/svg", "")), "the page's scripts name no outside address"
@@ -88,6 +91,8 @@ def test_holdings_only_leave_the_browser_for_a_signed_in_save():
     about = ABOUT_TEMPLATE
     assert "If you sign in with Google" in about and "optional" in about
     assert "Delete my account" in about and "Delete my account" in script
+    assert "anyone with the link can see which stocks you hold" in about
+    assert "the calendar link included" in about
 
 
 def test_every_source_is_credited():

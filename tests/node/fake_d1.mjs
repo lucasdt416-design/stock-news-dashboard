@@ -1,6 +1,6 @@
-// A stand-in for Cloudflare D1, on Node's own SQLite, with the real migration applied.
+// A stand-in for Cloudflare D1, on Node's own SQLite, with the real migrations applied in order.
 // Shared by the account tests. Not a test file itself.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,10 @@ class Statement {
 export function fakeD1() {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = ON;");
-  db.exec(readFileSync(join(here, "..", "..", "migrations", "0001_accounts.sql"), "utf8"));
+  const folder = join(here, "..", "..", "migrations");
+  for (const file of readdirSync(folder).filter((f) => f.endsWith(".sql")).sort()) {
+    db.exec(readFileSync(join(folder, file), "utf8"));
+  }
   return {
     raw: db,
     prepare(sql) { return new Statement(db, sql); },

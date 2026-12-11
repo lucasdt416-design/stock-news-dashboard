@@ -337,6 +337,60 @@ const PortfolioTrades = (() => {
     return out.sort((x, y) => x.t.localeCompare(y.t));
   }
 
+  // Realized gains for each calendar year in which something was sold, worked out with average
+  // cost: what was paid for every share of a stock held at the time, divided by the shares. That is
+  // how Canada's adjusted cost base works for identical shares, and the "average cost" choice at most
+  // brokers. Amounts are in whatever currency the trades were entered in; nothing is converted.
+  // Returns [{ year, proceeds, cost, gain, sales: [{ t, d, sh, proceeds, cost, gain, partial }] }],
+  // newest year first. partial marks a sale of more shares than the trades show being held: only the
+  // part that was held is counted, since the rest has no known cost.
+  function gainsByYear(trades) {
+    const held = new Map();
+    const years = new Map();
+    const cents = n => Math.round(n * 100) / 100;
+    sorted(trades).forEach(tr => {
+      const p = held.get(tr.t) || { shares: 0, cost: 0 };
+      held.set(tr.t, p);
+      if (tr.side === 'buy') {
+        p.shares += tr.sh;
+        p.cost += tr.amt;
+        return;
+      }
+      const sold = Math.min(tr.sh, p.shares);
+      if (sold <= 1e-9) return;
+      const cost = p.cost * (sold / p.shares);
+      const proceeds = tr.amt * (sold / tr.sh);
+      p.cost -= cost;
+      p.shares -= sold;
+      if (p.shares < 1e-9) { p.shares = 0; p.cost = 0; }
+      const year = Number(tr.d.slice(0, 4));
+      if (!years.has(year)) years.set(year, { year, proceeds: 0, cost: 0, gain: 0, sales: [] });
+      const y = years.get(year);
+      y.sales.push({ t: tr.t, d: tr.d, sh: Math.round(sold * 1e6) / 1e6, proceeds: cents(proceeds), cost: cents(cost),
+        gain: cents(proceeds - cost), partial: tr.sh > sold + 1e-9 });
+      y.proceeds += proceeds;
+      y.cost += cost;
+    });
+    return [...years.values()]
+      .map(y => Object.assign(y, { proceeds: cents(y.proceeds), cost: cents(y.cost), gain: cents(y.proceeds - y.cost) }))
+      .sort((a, b) => b.year - a.year);
+  }
+
+  // A CSV of one year's sales, for a spreadsheet or an accountant. Cells that a spreadsheet would
+  // read as a formula are quoted with a leading apostrophe, so opening the file can't run anything.
+  function gainsCsv(year) {
+    const cell = v => {
+      let text = String(v);
+      if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = "'" + text;
+      return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    };
+    const rows = [['Date sold', 'Ticker', 'Shares', 'Proceeds', 'Average cost of shares sold', 'Gain or loss', 'Note']];
+    year.sales.forEach(s => rows.push([s.d, s.t, s.sh, s.proceeds.toFixed(2), s.cost.toFixed(2), s.gain.toFixed(2),
+      s.partial ? 'Sold more than the trades show held; only the shares held are counted' : '']));
+    rows.push(['Total', '', '', year.proceeds.toFixed(2), year.cost.toFixed(2), year.gain.toFixed(2), '']);
+    return rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  }
+
   return { cleanTrade, clean, readStored, toStored, newId, realDay, readDay, fromTable, positions, yearlyRate,
-    sameInSpy, summarize, holdingsFromTrades, differences, MAX_TRADES };
+    sameInSpy, summarize, holdingsFromTrades, differences, gainsByYear, gainsCsv, MAX_TRADES };
 })();

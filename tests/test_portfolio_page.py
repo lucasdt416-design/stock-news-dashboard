@@ -126,7 +126,7 @@ def test_every_element_the_returns_and_account_scripts_use_is_on_the_page(page):
         code = open(f"pipeline/{name}", encoding="utf-8").read()
         for element_id in set(re.findall(r"getElementById\('([A-Za-z]+)'\)", code)):
             assert f'id="{element_id}"' in page, (name, element_id)
-    assert 'data-view="returns" aria-pressed="false">Returns<' in page and len(re.findall(r'<section[^>]* data-in="returns"', page)) == 2
+    assert 'data-view="returns" aria-pressed="false">Returns<' in page and len(re.findall(r'<section[^>]* data-in="returns"', page)) == 3
 
 
 def test_sign_in_is_a_plain_link_and_the_account_box_starts_hidden(page):

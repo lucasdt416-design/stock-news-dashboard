@@ -261,8 +261,36 @@ until the owner sets the `DB` binding and both Google secrets; until then each a
   signed in (tested). Signing out removes the portfolio from that browser too, for shared computers.
   The About page says what is kept, and that D1's backups can hold deleted rows for up to 30 days.
 - **Limits that remain:** rate limits are per isolate (finding 2); the owner's WAF rule should cover
-  `/api/auth/*`, `/api/account` and `/api/portfolio` too. The sign-in has been tested against a stand-in
+  `/api/auth/*`, `/api/account`, `/api/portfolio`, `/api/calendar` and `/api/ical/*` too. The sign-in has been tested against a stand-in
   for Google and D1, not the real ones, and the page hasn't been driven in a real browser here.
+
+### 26. Calendar link and capital gains (added 2026-12-11)
+Two routes were added, both off with the rest of accounts: `api/calendar.js` (GET status, POST to make
+or replace the link, DELETE to turn it off) and `api/ical/[token].js` (the feed calendar apps read).
+- **The secret:** 32 random bytes from `crypto.getRandomValues`, returned once by POST and never again;
+  D1 holds only its SHA-256 (`migrations/0002_calendar_feeds.sql`), one row per person, so making a new
+  link replaces the old hash and the old link stops working at once. A path that isn't exactly 43
+  base64url characters (plus an optional `.ics`) is a 404 before the database is asked; a wrong or
+  turned-off secret is the same plain 404.
+- **Writes:** POST and DELETE need a session and the same exact-Origin and `Sec-Fetch-Site` check as the
+  other writes, take no body, and are limited to 10 a minute per person and 60 per address. DELETE only
+  ever touches the caller's own row (tested with two people).
+- **What the feed shows:** tickers the person holds (their holdings, plus anything their trades still
+  leave them owning) and dated events from the site's public `data/brief.json`. No share counts,
+  prices, amounts, email or name (tested). Every text value has control characters removed and `\`,
+  `;` and `,` escaped, lines are folded at 75 bytes without splitting a character, and links are kept
+  only when they are `https` with no user name or password. A headline with CR/LF and `END:VEVENT`
+  can't add a line, property or event (tested).
+- **Exposure:** calendar apps can't send a cookie, so the secret in the address is the only key, the
+  same model as Google Calendar's own secret address. Anyone with the link sees the tickers; the page
+  and the About page say so, and the link can be replaced or turned off at any time. The address can
+  appear in Cloudflare's request logs and in the calendar provider's systems. Responses are
+  `no-store, private`, `Referrer-Policy: no-referrer` and `noindex`.
+- **Rate limits:** 60 a minute per address before the database is asked, and 20 a minute per link.
+- **Account deletion** removes the link in the same transaction as everything else (tested).
+- **Capital gains by year** runs only in the browser on the trades already there. Its CSV download puts
+  an apostrophe before any cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (unless
+  it's a plain number), so a ticker or note can't run as a spreadsheet formula (tested).
 
 ### How the frontend was tested
 `scripts/check_security.py` builds a database of hostile text and URLs (`<img onerror>`, `"><script>`,
