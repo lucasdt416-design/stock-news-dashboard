@@ -20,6 +20,7 @@ import yaml
 logger = logging.getLogger(__name__)
 
 BENCHMARK_TICKER = "SPY"
+NASDAQ_TICKER = "QQQ"  # the Nasdaq-100 fund, for the portfolio's morning recap
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
@@ -255,12 +256,12 @@ def collect_price_history(
     fetch: Callable[[str], Optional[Dict[str, Any]]] = fetch_ticker_monthly_history,
     pause: float = 0.08,
 ) -> Dict[str, Dict[str, Any]]:
-    """Long monthly history for every watchlist company and the S&P 500 fund.
+    """Long monthly history for every watchlist company, the S&P 500 fund and the Nasdaq-100 fund.
 
     Only tickers that answered are returned, so a failed fetch never replaces a stored reading."""
     with open(watchlist_path, "r", encoding="utf-8") as f:
         config = yaml.safe_load(f) or {}
-    symbols = sorted({BENCHMARK_TICKER} | {co["symbol"] for co in config.get("tickers", []) if co.get("symbol")})
+    symbols = sorted({BENCHMARK_TICKER, NASDAQ_TICKER} | {co["symbol"] for co in config.get("tickers", []) if co.get("symbol")})
     logger.info("Collecting monthly price history for %d symbols...", len(symbols))
     out: Dict[str, Dict[str, Any]] = {}
     for sym in symbols:
