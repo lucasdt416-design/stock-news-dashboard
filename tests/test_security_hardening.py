@@ -85,12 +85,27 @@ def test_headers_file_has_the_required_headers():
         assert needed in text
 
 
-def test_only_the_lookup_and_history_routes_are_deployed():
+def test_only_the_intended_routes_are_deployed():
     files = sorted(str(p.relative_to(ROOT / "functions")) for p in (ROOT / "functions").rglob("*") if p.is_file())
-    # _shared/guard.js is imported by both routes. It exports no request handler, so it answers nothing itself.
-    assert files == [os.path.join("_shared", "guard.js"), os.path.join("api", "history.js"), os.path.join("api", "lookup.js")]
-    guard = (ROOT / "functions" / "_shared" / "guard.js").read_text(encoding="utf-8")
-    assert "onRequest" not in guard
+    # Each route answers only the methods listed (its onRequest answers anything else with 405). The _shared files are imported by the routes and
+    # export no request handler, so they answer nothing themselves.
+    routes = {
+        os.path.join("api", "history.js"): {"onRequestGet", "onRequest"},
+        os.path.join("api", "lookup.js"): {"onRequestGet", "onRequest"},
+        os.path.join("api", "account.js"): {"onRequestGet", "onRequestDelete", "onRequest"},
+        os.path.join("api", "portfolio.js"): {"onRequestGet", "onRequestPut", "onRequest"},
+        os.path.join("api", "auth", "google.js"): {"onRequestGet", "onRequest"},
+        os.path.join("api", "auth", "callback.js"): {"onRequestGet", "onRequest"},
+        os.path.join("api", "auth", "logout.js"): {"onRequestPost", "onRequest"},
+    }
+    shared = [os.path.join("_shared", name) for name in ("account.js", "guard.js", "portfolio_doc.js")]
+    assert files == sorted(list(routes) + shared)
+    for name in shared:
+        assert "onRequest" not in (ROOT / "functions" / name).read_text(encoding="utf-8"), name
+    for name, methods in routes.items():
+        text = (ROOT / "functions" / name).read_text(encoding="utf-8")
+        assert set(re.findall(r"export (?:async )?function (onRequest\w*)", text)) == methods, name
+        assert "export const onRequest" not in text, name
 
 
 def test_rendered_site_contains_only_intended_files():

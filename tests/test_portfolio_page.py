@@ -119,3 +119,19 @@ def test_every_theme_is_shared_and_has_plain_words():
     for theme, symbols in holders.items():
         assert len(symbols) >= 2, f"{theme} is on one company only, so it can never be a shared bet"
     assert sum(1 for co in companies if co.get("themes")) >= 80
+
+
+def test_every_element_the_returns_and_account_scripts_use_is_on_the_page(page):
+    for name in ("portfolio_trades.js", "portfolio_account.js"):
+        code = open(f"pipeline/{name}", encoding="utf-8").read()
+        for element_id in set(re.findall(r"getElementById\('([A-Za-z]+)'\)", code)):
+            assert f'id="{element_id}"' in page, (name, element_id)
+    assert 'data-view="returns" aria-pressed="false">Returns<' in page and len(re.findall(r'<section[^>]* data-in="returns"', page)) == 2
+
+
+def test_sign_in_is_a_plain_link_and_the_account_box_starts_hidden(page):
+    # The page can't post a form (form-action 'none'), so signing in is a link to the site's own route,
+    # and nothing about accounts shows until the site says they're turned on.
+    assert '<div class="pf-account" id="pfAccount" hidden>' in page
+    assert "href: '/api/auth/google'" in portfolio_scripts()
+    assert "accounts.google.com" not in portfolio_scripts()

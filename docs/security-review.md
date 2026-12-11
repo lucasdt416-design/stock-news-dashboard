@@ -147,7 +147,7 @@ in `pipeline/persist.py:366,446`, and `query` plus `conditions`, whose values ar
 ### 15. Deployment exposure (None)
 `site/` holds only the rendered pages, and `.db`, `.env`, source maps, logs and backups are not there.
 `functions/` has only `api/lookup.js` (and, since finding 24, `api/history.js` and the shared
-`_shared/guard.js`), with no debug routes. Both are now tested. `.gitignore` also now
+`_shared/guard.js`; since finding 25, the account routes), with no debug routes. Both are now tested. `.gitignore` also now
 covers `*.log`, `*.bak`, `*.map` and `.env.*`.
 
 ### 16. Dependencies (None)
@@ -221,6 +221,34 @@ it has the same protection as lookup, from the same code:
   sent, and watchlist tickers never come here because their prices are static files.
 - **Same limit as finding 2:** the counters are per Cloudflare isolate, and `Origin` can be forged
   outside a browser. The WAF rule in owner action 7 should cover `/api/history` as well as `/api/lookup`.
+
+### 25. Optional accounts and the saved portfolio (added 2026-12-11)
+Five routes under `functions/api/` (`auth/google.js`, `auth/callback.js`, `auth/logout.js`, `account.js`,
+`portfolio.js`) let a visitor sign in with Google and keep their portfolio in Cloudflare D1. They are off
+until the owner sets the `DB` binding and both Google secrets; until then each answers
+`{"available":false}` and the page shows no sign-in. Setup is in `docs/accounts-setup.md`.
+- **Sign-in:** Google's authorization code flow with PKCE (S256), a random `state` kept in D1 and in a
+  10-minute `__Host-` cookie that must match, and a `nonce`. Each state works once and expires. The ID
+  token comes straight from Google's token endpoint over TLS with the client secret, so per OpenID
+  Connect Core 3.1.3.7 its signature isn't checked; `iss`, `aud`, `azp`, `exp`, `nonce` and a numeric
+  `sub` are. The email is kept only when Google marks it verified, and the account is keyed on `sub`,
+  never the email. The start route has its own rate limit (20 a minute per IP).
+- **Sessions:** 32 random bytes in a `__Host-sp_session` cookie, HttpOnly, Secure, SameSite=Lax, 30 days.
+  D1 holds only its SHA-256, so a leaked database can't sign anyone in. Expired sessions are deleted
+  when seen. Sign-out deletes the row; deleting the account deletes the person, their sessions and
+  their portfolio in one batch.
+- **Writes:** sign-out, save and delete need an `Origin` header naming the site and refuse
+  `Sec-Fetch-Site: cross-site`, on top of SameSite. Saves must be `application/json`, are limited to
+  400 KB and 30 a minute per person, and every holding and trade is checked and trimmed on the server
+  (200 holdings, 2,000 trades, real dates). A save carries the revision it was based on, so two devices
+  can't silently overwrite each other (409).
+- **Isolation:** every query is parameterised and filtered by the signed-in person's id; a test signs in
+  two people and checks neither can read or change the other's portfolio.
+- **Privacy:** the page sends holdings or trades only in the one save to `/api/portfolio`, only when
+  signed in (tested). Signing out removes the portfolio from that browser too, for shared computers.
+  The About page says what is kept.
+- **Same limit as finding 2:** the per-person write limit is per isolate. D1's free daily limits are far
+  above what one person can use at 30 saves a minute.
 
 ### How the frontend was tested
 `scripts/check_security.py` builds a database of hostile text and URLs (`<img onerror>`, `"><script>`,

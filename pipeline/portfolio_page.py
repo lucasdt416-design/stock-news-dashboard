@@ -12,8 +12,9 @@ from typing import Any, Dict, Iterable, List, Optional
 _HERE = os.path.dirname(__file__)
 
 # In the order they run. Each later file may use what the earlier ones define.
-PORTFOLIO_SCRIPTS = ("portfolio_input.js", "portfolio_math.js", "portfolio_brief_logic.js", "portfolio_app.js", "portfolio_xray.js",
-                     "portfolio_summary.js", "portfolio_brief.js", "portfolio_whatif.js")
+PORTFOLIO_SCRIPTS = ("portfolio_input.js", "portfolio_math.js", "portfolio_brief_logic.js", "portfolio_trades_logic.js",
+                     "portfolio_app.js", "portfolio_xray.js", "portfolio_summary.js", "portfolio_brief.js", "portfolio_whatif.js",
+                     "portfolio_trades.js", "portfolio_account.js")
 
 BRIEF_EVENT_DAYS = 45   # how far ahead "Coming up" looks
 BRIEF_MOVE_DAYS = 14    # how far back a big price day still counts as news
@@ -140,6 +141,20 @@ def brief_data(
 
 
 PORTFOLIO_CSS = """
+    .pf-account { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin: 0 0 1.5rem; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+    .pf-account-text { flex: 1 1 22rem; margin: 0; font-size: 0.92rem; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .pf-account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+    .pf-account .pf-status { flex-basis: 100%; margin: 0; }
+    .pf-google { display: inline-flex; align-items: center; min-height: 40px; text-decoration: none; }
+    .pf-account-choice { margin: 0 0 1.5rem; padding: 1rem; border-radius: var(--radius-md); background: var(--warn-soft); }
+    .pf-account-choice .pf-lead { margin-bottom: 0.25rem; }
+    .rt-list { margin-top: 1rem; }
+    .rt-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 8rem auto; align-items: center; gap: 0.2rem 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums; }
+    .rt-day { color: var(--text-muted); font-size: 0.9rem; }
+    .rt-amount { text-align: right; }
+    #rtAddRow #rtTicker { flex: 1 1 9rem; min-width: 0; }
+    #rtAddRow #rtShares, #rtAddRow #rtAmount { flex: 1 1 7rem; min-width: 0; }
+    @media (max-width: 640px) { .rt-row { grid-template-columns: 5.5rem minmax(0, 1fr) auto; } .rt-amount { grid-column: 2; text-align: left; } }
     .page-portfolio .app-main { max-width: 60rem; }
     .page-portfolio [hidden] { display: none !important; }
     .pf-banner { margin: 0 0 1.5rem; padding: 0.6rem 0.9rem; border-radius: var(--radius-md); background: var(--warn-soft); color: var(--warn); font-size: 0.9rem; }
@@ -190,7 +205,8 @@ PORTFOLIO_CSS = """
     .pf-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .page-portfolio[data-view] [data-in] { display: none; }
     .page-portfolio[data-view="briefing"] [data-in="briefing"], .page-portfolio[data-view="overview"] [data-in="overview"], .page-portfolio[data-view="holdings"] [data-in="holdings"],
-    .page-portfolio[data-view="exposure"] [data-in="exposure"], .page-portfolio[data-view="what-if"] [data-in="what-if"] { display: block; }
+    .page-portfolio[data-view="exposure"] [data-in="exposure"], .page-portfolio[data-view="what-if"] [data-in="what-if"],
+    .page-portfolio[data-view="returns"] [data-in="returns"] { display: block; }
     .page-portfolio:not([data-view]) .pf-intro-held, .page-portfolio[data-view] .pf-intro-empty { display: none; }
     .page-portfolio[data-view] .pf-first { border-top: none; padding-top: 0.25rem; }
     .page-portfolio .pf-section > .settings-heading, .page-portfolio .pf-head > .settings-heading { margin: 0 0 0.9rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--text-primary); font-size: 0.78rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -379,9 +395,16 @@ PORTFOLIO_CSS = """
 PORTFOLIO_BODY = """
       <header class="page-header">
         <h1 class="page-title">Your portfolio</h1>
-        <p class="page-standfirst pf-intro-empty">Put in the stocks you own to see what they’re worth, how that has changed and what you’re actually invested in. Your holdings stay in this browser.</p>
-        <p class="page-standfirst pf-intro-held">What happened to what you own, and what it adds up to. Kept in this browser only.</p>
+        <p class="page-standfirst pf-intro-empty">Put in the stocks you own to see what they’re worth, how that has changed and what you’re actually invested in. Your holdings stay in this browser unless you sign in.</p>
+        <p class="page-standfirst pf-intro-held">What happened to what you own, and what it adds up to. Kept in this browser, or in your account if you sign in.</p>
       </header>
+
+      <div class="pf-account" id="pfAccount" hidden>
+        <p class="pf-account-text" id="pfAccountText"></p>
+        <div class="pf-account-actions" id="pfAccountActions"></div>
+        <p class="pf-status" id="pfAccountSay" role="status" aria-live="polite" hidden></p>
+      </div>
+      <div class="pf-account-choice" id="pfAccountChoice" hidden></div>
 
       <p class="pf-banner" id="pfDemo" hidden>Demo prices, not real. This copy of the site was built from made-up data.</p>
       <p class="pf-banner" id="pfPricesFailed" hidden>Prices couldn’t be loaded just now. Your holdings are still here; try again in a little while.</p>
@@ -390,6 +413,7 @@ PORTFOLIO_BODY = """
         <button type="button" data-click="pfView" data-view="briefing" aria-pressed="true">Briefing <span class="pf-tab-count" id="pfBriefCount" hidden></span></button>
         <button type="button" data-click="pfView" data-view="overview" aria-pressed="false">Overview</button>
         <button type="button" data-click="pfView" data-view="holdings" aria-pressed="false">Holdings</button>
+        <button type="button" data-click="pfView" data-view="returns" aria-pressed="false">Returns</button>
         <button type="button" data-click="pfView" data-view="exposure" aria-pressed="false">Exposure</button>
         <button type="button" data-click="pfView" data-view="what-if" aria-pressed="false">What if</button>
       </nav>
@@ -529,7 +553,7 @@ PORTFOLIO_BODY = """
       </section>
 {{ portfolio_sections }}
       <section class="pf-section pf-foot">
-        <p class="pf-note">For information only, not advice. Your holdings are kept in this browser and never sent to us. To price a stock we don’t list, its ticker (not how much you hold) is sent to our own server. <a href="about.html#aboutPrivacy">More on privacy</a></p>
+        <p class="pf-note">For information only, not advice. Unless you sign in, your holdings and trades are kept in this browser and never sent to us. If you sign in, they’re saved to your own account so you can see them on other devices, and nobody else can see them. To price a stock we don’t list, its ticker (not how much you hold) is sent to our own server. <a href="about.html#aboutPrivacy">More on privacy</a></p>
         <button type="button" class="pf-link pf-danger" data-click="pfRemoveAll">Remove everything</button>
       </section>
 """
@@ -600,8 +624,55 @@ PORTFOLIO_WHAT_IF = """
       </section>
 """
 
+# Real returns from logged trades (portfolio_trades.js).
+PORTFOLIO_RETURNS = """
+      <section class="pf-section pf-first" id="pfReturns" data-in="returns" aria-labelledby="rtHeading">
+        <h2 class="settings-heading" id="rtHeading">What you’ve actually made</h2>
+        <p class="pf-lead" id="rtLead">Log your buys and sells, or import your broker’s history file, to see what you’ve really made since your first trade, a yearly rate, and how the same money would have done in the S&amp;P 500.</p>
+        <div id="rtResult" hidden>
+          <p class="pf-hero-label" id="rtLabel"></p>
+          <p class="pf-hero-value" id="rtValue"></p>
+          <p class="pf-hero-change" id="rtRate"></p>
+          <p class="pf-hero-spy" id="rtSpy" hidden></p>
+          <dl class="pf-tiles" id="rtTiles"></dl>
+          <div class="pf-gain-wrap" id="rtRows"></div>
+          <p class="pf-note" id="rtNote"></p>
+        </div>
+        <div class="pf-follow" id="rtMatch" hidden>
+          <span class="pf-note" id="rtMatchNote"></span>
+          <button type="button" class="pf-link" data-click="rtUseAsHoldings">Update holdings to match</button>
+        </div>
+      </section>
+
+      <section class="pf-section pf-add-section" data-in="returns" aria-labelledby="rtLogHeading">
+        <h2 class="settings-heading" id="rtLogHeading">Your trades</h2>
+        <div class="pf-add" id="rtAddRow">
+          <input class="pf-input" id="rtTicker" type="text" list="pfTickers" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" placeholder="Ticker, e.g. NVDA" aria-label="Ticker or company name">
+          <div class="pf-seg" role="group" aria-label="Bought or sold">
+            <button type="button" data-click="rtSetSide" data-side="buy" aria-pressed="true">Bought</button>
+            <button type="button" data-click="rtSetSide" data-side="sell" aria-pressed="false">Sold</button>
+          </div>
+          <input class="pf-input" id="rtDate" type="date" aria-label="Day of the trade">
+          <input class="pf-input" id="rtShares" type="text" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="Shares" aria-label="Number of shares">
+          <input class="pf-input" id="rtAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="Total paid, $" aria-label="Total in dollars">
+          <button type="button" class="setup-yes" data-click="rtAddOne">Add</button>
+        </div>
+        <div class="pf-more-ways">
+          <button type="button" class="pf-link" data-click="rtPickFile">Import your broker’s history file</button>
+          <input type="file" id="rtFile" accept=".csv,.tsv,.txt,text/csv,text/plain" data-change="rtReadFile" hidden>
+        </div>
+        <p class="pf-note">Import reads a transaction history CSV with a date, a ticker, buy or sell, and shares, such as Robinhood’s account activity report or Fidelity’s and Schwab’s history downloads. The file is read in your browser and isn’t uploaded.</p>
+        <p class="pf-status" id="rtStatus" role="status" aria-live="polite"></p>
+        <div class="pf-preview" id="rtPreview" hidden></div>
+        <ul class="pf-list rt-list" id="rtList"></ul>
+        <button type="button" class="pf-link" id="rtShowAll" data-click="rtShowAll" hidden>Show all</button>
+        <p class="pf-note" id="rtDropped" hidden></p>
+        <button type="button" class="pf-link pf-danger" id="rtRemoveAll" data-click="rtRemoveAll" hidden>Remove all trades</button>
+      </section>
+"""
+
 # Sections added by later parts of the page (the X-ray, the what-if calculator), in page order.
-PORTFOLIO_SECTIONS = PORTFOLIO_XRAY + PORTFOLIO_WHAT_IF
+PORTFOLIO_SECTIONS = PORTFOLIO_XRAY + PORTFOLIO_RETURNS + PORTFOLIO_WHAT_IF
 
 
 def build_portfolio_template(shared_css: str, navigation_html: str, shared_js: str, theme_boot_js: str) -> str:

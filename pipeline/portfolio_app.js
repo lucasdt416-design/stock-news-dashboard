@@ -28,6 +28,7 @@ const PF = {
   sort: 'value',
   before: [],         // run before the holdings are drawn
   listeners: [],
+  onSave: [],         // run after the holdings or trades are saved in this browser (portfolio_account.js)
 };
 
 // ---- Small helpers ----------------------------------------------------------------------------
@@ -158,6 +159,7 @@ function pfSave() {
     // Storage may be blocked or full. The list still works for this visit.
     PF.saved = false;
   }
+  PF.onSave.forEach(fn => { try { fn(); } catch (e) { /* saving to the account is best effort */ } });
 }
 
 function pfReadPriceCache() {
@@ -728,7 +730,7 @@ function pfRenderHoldings() {
 // ---- The parts of the page --------------------------------------------------------------------
 
 // With holdings, the page shows one part at a time. With none, it is just the form to add some.
-const PF_VIEWS = ['briefing', 'overview', 'holdings', 'exposure', 'what-if'];
+const PF_VIEWS = ['briefing', 'overview', 'holdings', 'returns', 'exposure', 'what-if'];
 
 function pfViewFromAddress() {
   const hash = String(location.hash || '').slice(1);
@@ -834,14 +836,17 @@ function pfRemoveOne(ticker) {
 }
 
 function pfRemoveAll() {
-  if (!window.confirm('Remove every holding from this browser? This can’t be undone.')) return;
+  const signedIn = typeof ACCT !== 'undefined' && ACCT.signedIn;
+  const where = signedIn ? 'from this browser and your account' : 'from this browser';
+  if (!window.confirm(`Remove every holding and trade ${where}? This can’t be undone.`)) return;
   PF.holdings = [];
   PF.editing = null;
   PF.pending = null;
   try { localStorage.removeItem(PORTFOLIO_KEY); localStorage.removeItem(PRICES_KEY); localStorage.removeItem('stockpulse_brief_seen'); } catch (e) { /* nothing stored */ }
+  if (typeof RT !== 'undefined') { RT.trades = []; rtSave(); } else PF.onSave.forEach(fn => fn());
   pfRenderPreview();
   pfRender();
-  pfSay('Everything was removed from this browser.', 'good');
+  pfSay(`Everything was removed ${where}.`, 'good');
 }
 
 Object.assign(PAGE_ACTIONS.click, {
