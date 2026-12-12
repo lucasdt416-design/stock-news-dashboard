@@ -403,3 +403,28 @@ Only you can do these, in GitHub or Cloudflare settings.
 
 **Keys**
 11. **Nothing needs rotating** based on this review. Rotate if you ever pasted a key somewhere else.
+
+### 30. Ask about your stocks (added 2026-12-12)
+- Off unless the site has `ANTHROPIC_API_KEY` (a Cloudflare secret, at least 20 characters) and accounts;
+  `/api/ask` then answers 503 and the page doesn't show the box. The key is read only in
+  `functions/_shared/ask.js`, sent only in the `x-api-key` header to `https://api.anthropic.com/v1/messages`,
+  and never put in a response: failures return fixed words, and tests check that bodies and headers
+  never contain the key, even when the upstream error or a thrown error includes it.
+- Signed in only (401 otherwise), writes only from this site's own pages, 4 KB bodies, questions of 3 to
+  400 characters with control and direction-override characters removed, 30 requests a minute per IP
+  and 6 per person.
+- Spending is bounded three ways: 2 answers per person per UTC day, 10 topic checks per person per day,
+  and 300 answers and 1,000 checks a day for the whole site. Each count goes up in one conditional
+  `UPDATE … WHERE n < limit`, so two requests at once can't both get past it. Counts are keyed by a hash
+  of the Google account id, so deleting the account doesn't reset them. A failed or off-topic answer is
+  given back.
+- Off-topic questions never show model output: a free server-side check, then a yes-or-no call whose
+  reply is only compared with "yes", then the answer, which can still come back as `OFF_TOPIC`. Every
+  off-topic path returns only the fixed notice.
+- Prompt injection: the question, tickers and stories go in the user turn inside tags, and the system
+  prompt says they're data. The worst a crafted question can do is get an on-topic-looking answer to
+  itself, shown only to the person who asked, as plain text (`textContent`); Claude has no tools and
+  nothing it says is acted on.
+- What's sent to Anthropic: the question, the held tickers (no amounts) and the site's public stories
+  for them. Nothing about who's asking. Questions and answers aren't stored or logged. The About page
+  says so.

@@ -43,7 +43,7 @@ npx wrangler d1 create stockpulse-accounts
 npx wrangler d1 migrations apply stockpulse-accounts --remote
 ```
 
-The second command prints the new database's name and id. The third makes the tables from the files in [`migrations/`](../migrations/) (`0001_accounts.sql`, `0002_calendar_feeds.sql`, then `0003_push_subscriptions.sql`) and asks you to confirm. If you already ran it before, run the third command again: it applies only the new files.
+The second command prints the new database's name and id. The third makes the tables from the files in [`migrations/`](../migrations/) (`0001_accounts.sql`, `0002_calendar_feeds.sql`, `0003_push_subscriptions.sql`, then `0004_ask_usage.sql`) and asks you to confirm. If you already ran it before, run the third command again: it applies only the new files.
 
 The free plan allows 5 million rows read and 100,000 written a day and 5 GB in all, far more than the site will use.
 
