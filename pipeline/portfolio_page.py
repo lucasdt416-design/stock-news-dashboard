@@ -17,7 +17,7 @@ PORTFOLIO_SCRIPTS = ("portfolio_input.js", "portfolio_math.js", "portfolio_brief
                      "portfolio_app.js", "portfolio_xray.js", "portfolio_summary.js", "portfolio_brief.js", "portfolio_whatif.js",
                      "portfolio_trades.js", "portfolio_account.js", "portfolio_calendar.js",
                      "portfolio_recap_logic.js", "portfolio_recap.js", "portfolio_watch_logic.js", "portfolio_watch.js",
-                     "portfolio_alerts.js", "portfolio_ask.js")
+                     "portfolio_alerts.js", "portfolio_ask.js", "portfolio_article.js")
 
 BRIEF_EVENT_DAYS = 45   # how far ahead "Coming up" looks
 BRIEF_MOVE_DAYS = 14    # how far back a big price day still counts as news
@@ -244,6 +244,9 @@ PORTFOLIO_CSS = """
     .rc-tap-next { right: 0; }
     #pfCalUrl { flex: 1 1 20rem; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
     #pfCalLinkRow .pf-note { flex-basis: 100%; }
+    .pf-article { margin: 0.75rem 0 0; padding: 1rem 1.1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+    .pf-article-headline { margin: 0 0 0.6rem; font-size: 1.15rem; line-height: 1.3; }
+    .pf-article-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
     .pf-ask-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
     #pfAskInput { flex: 1 1 18rem; min-width: 0; resize: vertical; font: inherit; }
     .pf-ask-answer { margin: 0.75rem 0 0; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
@@ -580,6 +583,19 @@ PORTFOLIO_BODY = """
           <div id="brQuiet"></div>
         </div>
         <p class="pf-note br-foot" id="brSeenNote"></p>
+      </section>
+
+      <section class="pf-section" id="pfArticle" data-in="briefing" aria-labelledby="pfArticleHeading" hidden>
+        <h2 class="settings-heading" id="pfArticleHeading">Your daily article</h2>
+        <p class="pf-lead">A short read on today’s news and moves for the stocks you hold, written for you each day.</p>
+        <button type="button" class="setup-yes" id="pfArticleGo" data-click="artGo">Write today’s article</button>
+        <p class="pf-status" id="pfArticleSay" role="status" aria-live="polite" hidden></p>
+        <article class="pf-article" id="pfArticleRead" aria-live="polite" hidden>
+          <h3 class="pf-article-headline" id="pfArticleHeadline"></h3>
+          <p class="pf-article-body" id="pfArticleBody"></p>
+          <p class="pf-note" id="pfArticleMade"></p>
+        </article>
+        <p class="pf-note">Written by Claude, an AI from Anthropic, only from StockPulse’s own stories and price moves. It can be wrong and isn’t financial advice. The tickers you hold (not how many or what you paid) are sent to Anthropic to write it. Today’s article is kept on StockPulse for two days, and deleting your account clears it.</p>
       </section>
 
       <section class="pf-section" id="pfAsk" data-in="briefing" aria-labelledby="pfAskHeading" hidden>

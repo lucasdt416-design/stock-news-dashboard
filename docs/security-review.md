@@ -428,3 +428,19 @@ Only you can do these, in GitHub or Cloudflare settings.
 - What's sent to Anthropic: the question, the held tickers (no amounts) and the site's public stories
   for them. Nothing about who's asking. Questions and answers aren't stored or logged. The About page
   says so.
+
+### 31. Your daily article (added 2026-12-12)
+- Off unless the same `ANTHROPIC_API_KEY` secret and accounts are there (503 otherwise). Claude is called
+  only through `callClaude()` in `functions/_shared/ask.js`, so the key is still read in one place.
+- Signed in only, writes only from this site's own pages, 30 requests a minute per IP and 12 per person.
+  GET never calls Claude; only POST (the person pressing "Write today's article") can.
+- At most one call per person per UTC day: the first POST claims the day's row with `INSERT OR IGNORE`,
+  so two at once can't both write (the other gets 202 "writing"). A second try is allowed only after a
+  call that never reached Claude, or one stuck for over a minute, and never more than 2 tries. A refusal
+  or empty reply ends the day. At most 300 articles a day for the whole site, counted with a conditional
+  `UPDATE … WHERE made < limit`; hitting it gives the person's try back.
+- Rows are keyed by a hash of the Google account id, so deleting the account and signing up again
+  doesn't write a second one. Deleting the account clears the article's text at once (in its own
+  statement, so deleting still works if migration 0005 isn't applied). Rows over two days old are deleted.
+- What's sent to Anthropic: the held tickers (no amounts) and the site's public stories and moves for
+  them, with the prompt saying they're data. The article is shown as plain text (`textContent`).

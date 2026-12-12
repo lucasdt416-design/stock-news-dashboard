@@ -36,7 +36,8 @@ def test_the_rendered_site_never_carries_the_key(tmp_path, monkeypatch):
         if path.is_file():
             data = path.read_bytes()
             assert b"sk-ant" not in data and b"ANTHROPIC_API_KEY" not in data, path
-    assert (tmp_path / "site" / "portfolio.html").read_text(encoding="utf-8").count('id="pfAsk"') == 1
+    page = (tmp_path / "site" / "portfolio.html").read_text(encoding="utf-8")
+    assert page.count('id="pfAsk"') == 1 and page.count('id="pfArticle"') == 1
 
 
 def test_brief_carries_company_names_for_the_topic_check():
@@ -52,3 +53,9 @@ def test_the_box_says_what_is_sent_and_that_it_is_not_advice():
     for words in ("Claude, an AI from Anthropic", "can be wrong", "aren’t financial advice",
                   "not how many or what you paid", "doesn’t keep your questions", 'maxlength="400"'):
         assert words in box, words
+
+
+def test_the_daily_article_calls_claude_only_through_the_shared_ask_code():
+    code = (ROOT / "functions" / "_shared" / "article.js").read_text(encoding="utf-8")
+    assert 'import { callClaude, replyText } from "./ask.js";' in code
+    assert "fetch(" not in code.replace("fetchImpl = fetch", "") and "env.ANTHROPIC" not in code

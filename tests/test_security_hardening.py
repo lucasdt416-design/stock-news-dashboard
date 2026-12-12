@@ -104,9 +104,10 @@ def test_only_the_intended_routes_are_deployed():
         os.path.join("api", "alerts-test.js"): {"onRequestPost", "onRequest"},
         os.path.join("api", "alerts-run.js"): {"onRequestPost", "onRequest"},
         os.path.join("api", "ask.js"): {"onRequestGet", "onRequestPost", "onRequest"},
+        os.path.join("api", "article.js"): {"onRequestGet", "onRequestPost", "onRequest"},
     }
     shared = [os.path.join("_shared", name)
-              for name in ("account.js", "alerts.js", "ask.js", "google_id_token.js", "guard.js", "ical.js", "portfolio_doc.js",
+              for name in ("account.js", "alerts.js", "article.js", "ask.js", "google_id_token.js", "guard.js", "ical.js", "portfolio_doc.js",
                            "push_alerts.js", "web_push.js")]
     assert files == sorted(list(routes) + shared)
     for name in shared:
