@@ -17,6 +17,7 @@
  */
 
 import { cleanText } from "./guard.js";
+import { heldTickers } from "./ical.js";
 
 export const MODEL = "claude-haiku-5-5";
 export const API_URL = "https://api.anthropic.com/v1/messages";
@@ -212,4 +213,26 @@ export async function answerQuestion(env, question, context, today, fetchImpl = 
   if (text.replace(/[^A-Z_]/g, "") === OFF_TOPIC_MARK || text.startsWith(OFF_TOPIC_MARK)) return { offTopic: true };
   const answer = text.length > MAX_ANSWER ? `${text.slice(0, MAX_ANSWER).trimEnd()}…` : text;
   return { answer };
+}
+
+/** brief.json from this site's own files, or null. */
+export async function readBrief(context) {
+  try {
+    const res = await context.env.ASSETS.fetch(new Request(new URL("/data/brief.json", context.request.url)));
+    if (!res.ok) return null;
+    const brief = await res.json();
+    return brief && typeof brief === "object" ? brief : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function savedTickers(db, userId) {
+  const row = await db.prepare("SELECT doc FROM portfolios WHERE user_id = ?").bind(userId).first();
+  if (!row) return new Set();
+  try {
+    return heldTickers(JSON.parse(row.doc));
+  } catch {
+    return new Set();
+  }
 }

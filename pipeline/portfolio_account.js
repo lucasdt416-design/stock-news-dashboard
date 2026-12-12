@@ -240,6 +240,7 @@ function acShow(message) {
   say.hidden = !message;
   if (typeof calRender === 'function') calRender();
   if (typeof askRender === 'function') askRender();
+  if (typeof artRender === 'function') artRender();
 }
 
 // What came back from Google, from the address (?signin=ok|failed|cancelled).

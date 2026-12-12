@@ -1,4 +1,4 @@
-# Turning on "Ask about your stocks"
+# Turning on "Ask about your stocks" and "Your daily article"
 
 Signed-in people can ask StockPulse a question about stocks, on **Your portfolio → Briefing → Ask
 about your stocks**. Claude Haiku (`claude-haiku-5-5`) answers it from the tickers saved to their
@@ -20,8 +20,20 @@ It uses your own Anthropic API credits. What keeps the bill small:
   day per person.
 - **A failed call doesn't count** against the person's 2.
 
+The same key also turns on **Your daily article**, on the same tab: a short article about the stocks
+a person holds, written by Haiku only from StockPulse's own stories, price moves, results and dates.
+What keeps it small:
+
+- **Written only when someone asks for it**, by pressing "Write today's article", then kept for the
+  day. Opening it again, on any device, costs nothing. So it's **at most one article per person per
+  day**; the only second try is when the first never reached Claude.
+- **At most 300 articles a day for the whole site** (`SITE_DAILY_ARTICLES` in
+  `functions/_shared/article.js`). Past that, people see "Today's articles are used up. Yours will be
+  ready to write tomorrow."
+- **No holdings, no call.** Someone with nothing saved is asked to add a holding first.
+
 Haiku costs $0.10 per million input tokens and $0.50 per million output tokens, and a question with
-its context is a few thousand tokens, so 300 answers a day is a few cents.
+its context is a few thousand tokens, so 300 answers a day is a few cents, and 300 articles about the same again.
 
 ## 1. The database
 
@@ -31,7 +43,9 @@ Accounts must be on ([accounts-setup.md](accounts-setup.md)). Then apply the new
 npx wrangler d1 migrations apply stockpulse-accounts --remote
 ```
 
-It adds `0004_ask_usage.sql`, which keeps only counts: never the questions or the answers.
+It adds `0004_ask_usage.sql`, which keeps only counts (never the questions or the answers), and
+`0005_daily_articles.sql`, which keeps each person's article for the day, for two days at most. Deleting
+an account clears its article at once.
 
 ## 2. An API key
 
@@ -59,10 +73,13 @@ checks this).
 3. Ask something that isn't about stocks, like "What's a good pasta recipe?". You should see only
    "This only answers questions about stocks", and still have the same number left.
 
-If the box doesn't show, open `/api/ask` while signed in: `{"available":false}` means the key (at
+4. Press **Write today's article**. It takes a few seconds, then stays the same for the rest of the
+   day however often you open it.
+
+If the boxes don't show, open `/api/ask` while signed in: `{"available":false}` means the key (at
 least 20 characters) or the database isn't seen yet.
 
 ## Turning it off
 
-Delete the `ANTHROPIC_API_KEY` secret in Cloudflare (or the key in the Claude Console). The box
-disappears on the next deploy, and nothing else changes.
+Delete the `ANTHROPIC_API_KEY` secret in Cloudflare (or the key in the Claude Console). Both boxes
+disappear on the next deploy, and nothing else changes.

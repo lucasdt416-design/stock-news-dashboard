@@ -55,7 +55,8 @@ def test_the_privacy_note_matches_the_code():
                   "the page you were last on", "the tab you last opened", "where you last used Send to",
                   "The trades you log", "keep this browser in step with an account", "The morning recap",
                   "If you turn on phone or browser alerts", "the tickers it last sent",
-                  "Ask about your stocks", "sent to Anthropic", "We don’t keep your questions"):
+                  "Ask about your stocks", "sent to Anthropic", "We don’t keep your questions",
+                  "Your daily article", "deleting your account clears it"):
         assert words in ABOUT_TEMPLATE, words
 
 
@@ -72,7 +73,7 @@ def test_the_portfolio_note_says_what_is_and_is_not_sent():
     targets = set(re.findall(r"fetch\(\s*'([^']+)'", script))
     assert targets == {"data/prices/index.json", "data/prices/", "data/brief.json", "/api/history?ticker=", "/api/lookup?q="}, targets
     account = set(re.findall(r"acCall\(\s*'([^']+)'", script))
-    assert account == {"/api/account", "/api/portfolio", "/api/auth/logout", "/api/calendar", "/api/alerts", "/api/ask"}, account
+    assert account == {"/api/account", "/api/portfolio", "/api/auth/logout", "/api/calendar", "/api/alerts", "/api/ask", "/api/article"}, account
     # The calendar link carries no holdings: it's made and turned off with empty requests.
     for call in re.findall(r"acCall\('/api/calendar'[^)]*\)", script):
         assert "body" not in call, call
@@ -130,6 +131,8 @@ def test_asking_sends_only_the_question():
     from pipeline.portfolio_page import PORTFOLIO_BODY, portfolio_scripts
     script = portfolio_scripts()
     ask = script[script.index("const ASK = "):]
+    if "const ART = " in ask:
+        ask = ask[:ask.index("const ART = ")]
     # One request with a body: the question, to this site's own /api/ask. Holdings aren't in it;
     # the server reads the saved tickers itself.
     assert set(re.findall(r"acCall\('([^']+)'", ask)) == {"/api/ask"}
@@ -173,3 +176,20 @@ def test_the_about_page_renders(tmp_path):
     about = (out.parent / "about.html").read_text(encoding="utf-8")
     assert '<a class="sidebar-about active" href="about.html"' in about
     assert '<a class="sidebar-about" href="about.html"' in out.read_text(encoding="utf-8")
+
+
+def test_the_daily_article_sends_nothing_but_asks_to_write_it():
+    from pipeline.portfolio_page import PORTFOLIO_BODY, portfolio_scripts
+    script = portfolio_scripts()
+    art = script[script.index("const ART = "):]
+    # Only this site's /api/article, with an empty body: the server reads the saved tickers itself.
+    assert set(re.findall(r"acCall\('([^']+)'", art)) == {"/api/article"}
+    assert "fetch(" not in art and "JSON.stringify(" not in art and "body: '{}'" in art
+    assert not re.search(r"\.(sh|usd|paid|bought|holdings)\b|PF\.", art)
+    # Shown as text, never as HTML, and nothing about it is kept in the browser.
+    assert "innerHTML" not in art and "localStorage" not in art
+    box = PORTFOLIO_BODY[PORTFOLIO_BODY.index('id="pfArticle"'):]
+    box = box[:box.index("</section>")]
+    for words in ("Claude, an AI from Anthropic", "can be wrong", "isn’t financial advice",
+                  "not how many or what you paid", "deleting your account clears it"):
+        assert words in box, words

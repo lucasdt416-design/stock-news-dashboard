@@ -21,10 +21,9 @@
 
 import { createGuard, json } from "../_shared/guard.js";
 import { currentUser, readJson, refuseForeignWrite, safely, sha256 } from "../_shared/account.js";
-import { heldTickers } from "../_shared/ical.js";
 import {
   DAILY_ANSWERS, DAILY_CHECKS, OFF_TOPIC_NOTICE, SITE_DAILY_ANSWERS, SITE_DAILY_CHECKS, SITE_ROW,
-  answerQuestion, askEnabled, cleanQuestion, contextFor, isAboutStocks, looksAboutStocks, utcDay,
+  answerQuestion, askEnabled, cleanQuestion, contextFor, isAboutStocks, looksAboutStocks, readBrief, savedTickers, utcDay,
 } from "../_shared/ask.js";
 
 const PRIVATE = { "Cache-Control": "no-store, private" };
@@ -84,28 +83,6 @@ async function take(db, who, day, column) {
 async function giveBackBoth(db, who, day, column) {
   await giveBack(db, who, day, column);
   await giveBack(db, SITE_ROW, day, column);
-}
-
-/** brief.json from this site's own files, or null. */
-async function readBrief(context) {
-  try {
-    const res = await context.env.ASSETS.fetch(new Request(new URL("/data/brief.json", context.request.url)));
-    if (!res.ok) return null;
-    const brief = await res.json();
-    return brief && typeof brief === "object" ? brief : null;
-  } catch {
-    return null;
-  }
-}
-
-async function savedTickers(db, userId) {
-  const row = await db.prepare("SELECT doc FROM portfolios WHERE user_id = ?").bind(userId).first();
-  if (!row) return new Set();
-  try {
-    return heldTickers(JSON.parse(row.doc));
-  } catch {
-    return new Set();
-  }
 }
 
 /** Every ticker and company name the site knows about, for the free check. */

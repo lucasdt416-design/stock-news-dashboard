@@ -204,6 +204,16 @@ export async function findOrCreateUser(db, profile, now = Date.now()) {
 
 /** Removes a user and everything kept for them. */
 export async function deleteUser(db, userId) {
+  // Today's daily article is kept under a hash of the Google account id (see api/article.js):
+  // clear its text now, but keep the row so a new sign-up doesn't get a second one that day.
+  // Done on its own so deleting an account still works on a database without that table yet.
+  const row = await db.prepare("SELECT google_sub FROM users WHERE id = ?").bind(userId).first();
+  const articleWho = await sha256(`article:${row ? row.google_sub : userId}`);
+  try {
+    await db.prepare("UPDATE daily_articles SET headline = NULL, body = NULL, tickers = NULL WHERE who = ?").bind(articleWho).run();
+  } catch {
+    // No daily_articles table: there's no article to clear.
+  }
   await db.batch([
     db.prepare("DELETE FROM calendar_feeds WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM portfolios WHERE user_id = ?").bind(userId),
