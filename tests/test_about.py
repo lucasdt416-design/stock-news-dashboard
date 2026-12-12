@@ -54,7 +54,8 @@ def test_the_privacy_note_matches_the_code():
                   "stocks you hold", "prices fetched for them", "last marked the Briefing read",
                   "the page you were last on", "the tab you last opened", "where you last used Send to",
                   "The trades you log", "keep this browser in step with an account", "The morning recap",
-                  "If you turn on phone or browser alerts", "the tickers it last sent"):
+                  "If you turn on phone or browser alerts", "the tickers it last sent",
+                  "Ask about your stocks", "sent to Anthropic", "We don’t keep your questions"):
         assert words in ABOUT_TEMPLATE, words
 
 
@@ -71,7 +72,7 @@ def test_the_portfolio_note_says_what_is_and_is_not_sent():
     targets = set(re.findall(r"fetch\(\s*'([^']+)'", script))
     assert targets == {"data/prices/index.json", "data/prices/", "data/brief.json", "/api/history?ticker=", "/api/lookup?q="}, targets
     account = set(re.findall(r"acCall\(\s*'([^']+)'", script))
-    assert account == {"/api/account", "/api/portfolio", "/api/auth/logout", "/api/calendar", "/api/alerts"}, account
+    assert account == {"/api/account", "/api/portfolio", "/api/auth/logout", "/api/calendar", "/api/alerts", "/api/ask"}, account
     # The calendar link carries no holdings: it's made and turned off with empty requests.
     for call in re.findall(r"acCall\('/api/calendar'[^)]*\)", script):
         assert "body" not in call, call
@@ -123,6 +124,24 @@ def test_alerts_send_only_tickers_and_the_device_address():
     for text in (ABOUT_TEMPLATE, PORTFOLIO_BODY):
         assert "push service" in text
     assert "never how many shares or what you paid" in PORTFOLIO_BODY
+
+
+def test_asking_sends_only_the_question():
+    from pipeline.portfolio_page import PORTFOLIO_BODY, portfolio_scripts
+    script = portfolio_scripts()
+    ask = script[script.index("const ASK = "):]
+    # One request with a body: the question, to this site's own /api/ask. Holdings aren't in it;
+    # the server reads the saved tickers itself.
+    assert set(re.findall(r"acCall\('([^']+)'", ask)) == {"/api/ask"}
+    assert "fetch(" not in ask
+    assert ask.count("JSON.stringify(") == 1 and "JSON.stringify({ question })" in ask
+    assert not re.search(r"\.(sh|usd|paid|bought)\b|holdings|PF\.", ask)
+    # Answers are shown as text, never as HTML, and nothing about asking is kept in the browser.
+    assert "innerHTML" not in ask and "localStorage" not in ask
+    # An off-topic question only ever shows the site's own fixed words.
+    assert "askSay('This only answers questions about stocks.')" in ask
+    for text in (ABOUT_TEMPLATE, PORTFOLIO_BODY):
+        assert "Anthropic" in text and "not how many or what you paid" in text
 
 
 def test_the_shared_recap_never_carries_dollar_amounts():

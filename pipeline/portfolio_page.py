@@ -17,7 +17,7 @@ PORTFOLIO_SCRIPTS = ("portfolio_input.js", "portfolio_math.js", "portfolio_brief
                      "portfolio_app.js", "portfolio_xray.js", "portfolio_summary.js", "portfolio_brief.js", "portfolio_whatif.js",
                      "portfolio_trades.js", "portfolio_account.js", "portfolio_calendar.js",
                      "portfolio_recap_logic.js", "portfolio_recap.js", "portfolio_watch_logic.js", "portfolio_watch.js",
-                     "portfolio_alerts.js")
+                     "portfolio_alerts.js", "portfolio_ask.js")
 
 BRIEF_EVENT_DAYS = 45   # how far ahead "Coming up" looks
 BRIEF_MOVE_DAYS = 14    # how far back a big price day still counts as news
@@ -96,6 +96,7 @@ def brief_data(
     generated: str,
     today: Optional[date] = None,
     results: Optional[Iterable[Dict[str, Any]]] = None,
+    names: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     """site/data/brief.json: what the Briefing tab ranks against the holdings, in the browser.
 
@@ -151,8 +152,12 @@ def brief_data(
     days.sort(key=lambda x: (x["d"], x["t"]), reverse=True)
     first = (today - timedelta(days=BRIEF_MOVE_DAYS)).isoformat()
     reported = [r for r in results or [] if r.get("t") and first <= str(r.get("d") or "") <= today.isoformat()]
-    return {"v": 1, "generated": generated, "stories": stories, "events": events, "days": days,
-            "results": reported}
+    out = {"v": 1, "generated": generated, "stories": stories, "events": events, "days": days,
+           "results": reported}
+    # Company names by ticker, so /api/ask can tell "Apple" or "Nvidia" is about a stock.
+    if names:
+        out["names"] = {str(t): str(n)[:80] for t, n in sorted(names.items()) if t and n}
+    return out
 
 
 PORTFOLIO_CSS = """
@@ -239,6 +244,9 @@ PORTFOLIO_CSS = """
     .rc-tap-next { right: 0; }
     #pfCalUrl { flex: 1 1 20rem; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
     #pfCalLinkRow .pf-note { flex-basis: 100%; }
+    .pf-ask-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
+    #pfAskInput { flex: 1 1 18rem; min-width: 0; resize: vertical; font: inherit; }
+    .pf-ask-answer { margin: 0.75rem 0 0; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
     #rtAddRow #rtTicker { flex: 1 1 9rem; min-width: 0; }
     #rtAddRow #rtShares, #rtAddRow #rtAmount { flex: 1 1 7rem; min-width: 0; }
     @media (max-width: 640px) { .rt-row { grid-template-columns: 5.5rem minmax(0, 1fr) auto; } .rt-amount { grid-column: 2; text-align: left; } }
@@ -572,6 +580,19 @@ PORTFOLIO_BODY = """
           <div id="brQuiet"></div>
         </div>
         <p class="pf-note br-foot" id="brSeenNote"></p>
+      </section>
+
+      <section class="pf-section" id="pfAsk" data-in="briefing" aria-labelledby="pfAskHeading" hidden>
+        <h2 class="settings-heading" id="pfAskHeading">Ask about your stocks</h2>
+        <p class="pf-lead">Ask anything about the stocks you hold or the market. Answers use your saved tickers and StockPulse’s latest stories.</p>
+        <div class="pf-ask-row">
+          <textarea class="pf-input" id="pfAskInput" rows="2" maxlength="400" aria-label="Your question about stocks" placeholder="Why did NVDA move this week?" autocomplete="off"></textarea>
+          <button type="button" class="setup-yes" id="pfAskGo" data-click="askGo">Ask</button>
+        </div>
+        <p class="pf-note" id="pfAskLeft"></p>
+        <p class="pf-status" id="pfAskSay" role="status" aria-live="polite" hidden></p>
+        <p class="pf-ask-answer" id="pfAskAnswer" aria-live="polite" hidden></p>
+        <p class="pf-note">Answers are written by Claude, an AI from Anthropic, and can be wrong. They aren’t financial advice. Your question and the tickers you hold (not how many or what you paid) are sent to Anthropic to answer it; StockPulse doesn’t keep your questions.</p>
       </section>
 
       <section class="pf-section" id="pfWatch" data-in="briefing" aria-labelledby="pfWatchHeading" hidden>

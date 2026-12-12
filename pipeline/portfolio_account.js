@@ -239,6 +239,7 @@ function acShow(message) {
   say.textContent = message || '';
   say.hidden = !message;
   if (typeof calRender === 'function') calRender();
+  if (typeof askRender === 'function') askRender();
 }
 
 // What came back from Google, from the address (?signin=ok|failed|cancelled).
