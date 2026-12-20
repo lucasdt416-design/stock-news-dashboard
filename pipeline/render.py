@@ -1097,6 +1097,10 @@ SHARED_CSS = """
     .fp-more { display: inline-block; margin-top: 0.9rem; font-size: 0.88rem; font-weight: 600; color: var(--accent); text-decoration: none; }
     .fp-more:hover { text-decoration: underline; text-underline-offset: 3px; }
     .fp-empty { color: var(--text-muted); font-size: 0.92rem; padding: 0.5rem 0; }
+    /* Skip link: the first thing a keyboard reaches, shown only when it has focus. */
+    .skip-link { position: absolute; left: 0.75rem; top: -3rem; z-index: 1000; padding: 0.6rem 1rem; border-radius: var(--radius-md); background: var(--text-primary); color: var(--bg-base); font-weight: 600; text-decoration: none; }
+    .skip-link:focus { top: 0.75rem; }
+    #main:focus { outline: none; }
     .fp-heading { font-size: 1.15rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-card); }
     .fp-side-list { list-style: none; }
     .fp-event, .fp-indicator { padding: 0.6rem 0; border-bottom: 1px solid var(--border-subtle); font-size: 0.86rem; }
@@ -1858,6 +1862,7 @@ SHARED_CSS = """
 # RESPONSIVE NAVIGATION MACROS (SIDEBAR + MOBILE HEADER + MOBILE BOTTOM NAV)
 # ==============================================================================
 NAVIGATION_LAYOUT_HTML = """
+<a class="skip-link" href="#main">Skip to the page</a>
 <div class="mobile-top-header">
   <a href="index.html" class="sidebar-brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M6 19h6l3-9 3 13 2-4h6"/></svg><span class="brand-title">StockPulse</span></a>
   <div class="mobile-header-right">
@@ -2606,7 +2611,7 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <section class="orbit-hero" id="orbitHero" aria-label="Search your watchlist">
         <canvas class="orbit-dust" id="orbitDust" aria-hidden="true"></canvas>
 
@@ -3905,7 +3910,7 @@ ANALYTICS_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <header class="page-header">
         <h1 class="page-title">Analytics</h1>
         <p class="page-standfirst">What we've collected, how a stock compares with its peers, and whether updates are running.</p>
@@ -4562,7 +4567,7 @@ NEWS_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <header class="page-header">
         <h1 class="page-title">The feed</h1>
         <p class="page-standfirst" id="feedLine">{{ feed_items|length }} {{ 'story' if feed_items|length == 1 else 'stories' }} from the last {{ feed_days }} days. The few worth reading first, then everything else grouped by company.</p>
@@ -4959,7 +4964,7 @@ CALENDAR_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <header class="page-header">
         <h1 class="page-title">Calendar</h1>
         <p class="page-standfirst">
@@ -5198,7 +5203,7 @@ MOVES_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <div class="moves-deck" id="movesDeck">
         {% set lead = moves.lead %}
         <section class="move-card move-lead" aria-label="The market">
@@ -5405,7 +5410,7 @@ ABOUT_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <header class="page-header">
         <h1 class="page-title">About</h1>
         <p class="page-standfirst">StockPulse is a free place to follow companies through what they actually publish: their filings, results and announcements, and the news about them.</p>
@@ -5490,7 +5495,7 @@ ECONOMIC_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <header class="page-header">
         <h1 class="page-title">Economy</h1>
         <p class="page-standfirst">{{ economic_indicators|length }} indicators, and the companies each one affects.</p>
@@ -5795,7 +5800,7 @@ SETTINGS_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <header class="page-header">
         <h1 class="page-title">Your feed</h1>
         <p class="page-standfirst">Choose what shows under For you. <span data-follow-count></span>.</p>
@@ -6020,7 +6025,7 @@ COMPANY_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <header class="page-header">
         <h1 class="page-title">Companies</h1>
         <p class="page-standfirst">{{ watchlist_companies|length }} large US companies, by sector. Start with yours, or search.</p>
@@ -6314,7 +6319,7 @@ COMPANY_PAGE_TEMPLATE = """<!DOCTYPE html>
   <div class="app-layout">
     """ + NAVIGATION_LAYOUT_HTML + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <nav class="following-strip" id="followingStrip" aria-label="Companies you follow" hidden>
         <span class="following-label">Following</span>
         <div class="following-chips" id="followingChips"></div>
@@ -6347,7 +6352,7 @@ COMPANY_PAGE_TEMPLATE = """<!DOCTYPE html>
       {% set results = latest_results(co.symbol, co_news) %}
       {% if results %}
       <section class="company-results" aria-labelledby="results-{{ co.symbol }}">
-        <h3 class="fp-heading" id="results-{{ co.symbol }}">Latest results</h3>
+        <h2 class="fp-heading" id="results-{{ co.symbol }}">Latest results</h2>
         <p class="company-results-period">{{ results.period }} · from the {{ results.form }} filed {{ short_date(results.filed) }}{% if results.compared %} · changes are against a year earlier{% endif %}</p>
         <dl class="company-results-grid">
           {% for f in results.figures %}
@@ -6364,7 +6369,7 @@ COMPANY_PAGE_TEMPLATE = """<!DOCTYPE html>
 
       <div class="company-grid-layout">
         <section class="company-card-deck" aria-label="Stories">
-          <h3 class="fp-heading">Stories</h3>
+          <h2 class="fp-heading">Stories</h2>
           {% set tabs = namespace(news=0, filings=0, insider=0) %}
           {% for it in co_news %}
             {% if it.category == 'Insider Transactions' %}{% set tabs.insider = tabs.insider + 1 %}{% elif it.source == 'sec_edgar' %}{% set tabs.filings = tabs.filings + 1 %}{% else %}{% set tabs.news = tabs.news + 1 %}{% endif %}
@@ -6413,7 +6418,7 @@ COMPANY_PAGE_TEMPLATE = """<!DOCTYPE html>
 
         <aside class="company-side-deck">
           <section class="company-side-box">
-            <h3 class="fp-heading">Coming up</h3>
+            <h2 class="fp-heading">Coming up</h2>
             {% if co_events %}
             <ul class="fp-side-list">
               {% for ev in co_events %}
@@ -6432,7 +6437,7 @@ COMPANY_PAGE_TEMPLATE = """<!DOCTYPE html>
           {% for ind in economic_indicators %}{% if ind.tickers_list and co.symbol in ind.tickers_list %}{% set _ = co_inds.append(ind) %}{% endif %}{% endfor %}
           {% if co_inds or co.macro_sensitivities %}
           <section class="company-side-box">
-            <h3 class="fp-heading">What in the economy affects it</h3>
+            <h2 class="fp-heading">What in the economy affects it</h2>
             <ul class="fp-side-list">
               {% for ind in economic_indicators %}
               {% if ind.tickers_list and co.symbol in ind.tickers_list %}
@@ -6449,7 +6454,7 @@ COMPANY_PAGE_TEMPLATE = """<!DOCTYPE html>
 
           {% if co.key_customers or co.key_suppliers or co.competitors %}
           <section class="company-side-box">
-            <h3 class="fp-heading">Customers, suppliers and competitors</h3>
+            <h2 class="fp-heading">Customers, suppliers and competitors</h2>
             {% for label, names in [('Customers', co.key_customers), ('Suppliers', co.key_suppliers), ('Competitors', co.competitors)] %}
             {% if names %}
             <p class="feed-detail-label">{{ label }}</p>
@@ -6463,7 +6468,7 @@ COMPANY_PAGE_TEMPLATE = """<!DOCTYPE html>
 
       {% if has_perf %}
       <section class="comparative-perf-card" id="compPerfCard-{{ co.symbol }}" aria-label="Three-month performance">
-        <h3 class="fp-heading">3 months against peers and the S&amp;P 500</h3>
+        <h2 class="fp-heading">3 months against peers and the S&amp;P 500</h2>
         <p class="econ-note">Is {{ co.symbol }}'s move normal or unusual? Percent change since the start of the 3 months.</p>
         <div class="perf-kpi-grid" id="compPerfKpi-{{ co.symbol }}"></div>
         <div class="perf-chart-box"><canvas id="compPerfCanvas-{{ co.symbol }}" role="img" aria-label="Line chart of {{ co.symbol }}, its peers, and the S&amp;P 500. The table below has the figures."></canvas></div>
