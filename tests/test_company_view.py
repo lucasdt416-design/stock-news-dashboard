@@ -11,6 +11,7 @@ from pipeline.calendar import build_forthcoming_calendar, init_calendar_schema
 from pipeline.db import get_db_connection, init_db
 from pipeline.persist import save_news_items
 from pipeline.render import render_dashboard
+from site_pages import page_text
 
 
 UPCOMING = date.today() + timedelta(days=60)
@@ -97,8 +98,7 @@ class TestCompanyViewAndRender(unittest.TestCase):
         cls.temp_dir.cleanup()
 
     def _read(self, name):
-        with open(os.path.join(self.site_dir, name), "r", encoding="utf-8") as f:
-            return f.read()
+        return page_text(os.path.join(self.site_dir, name))
 
     def test_company_html_exists(self):
         company_path = os.path.join(self.site_dir, "company.html")
@@ -175,16 +175,14 @@ class TestCompanyViewAndRender(unittest.TestCase):
         index_path = os.path.join(self.site_dir, "index.html")
         company_path = os.path.join(self.site_dir, "company-nvda.html")
 
-        with open(index_path, "r", encoding="utf-8") as f:
-            index_html = f.read()
+        index_html = page_text(index_path)
         self.assertIn("recentlyViewedSection", index_html)
         self.assertIn("recentlyViewedGrid", index_html)
         self.assertIn("Recently Viewed Companies", index_html)
         self.assertIn("renderRecentlyViewed", index_html)
         self.assertIn("clearRecentlyViewed", index_html)
 
-        with open(company_path, "r", encoding="utf-8") as f:
-            company_html = f.read()
+        company_html = page_text(company_path)
         self.assertIn("trackRecentlyViewedCompany", company_html)
         self.assertIn("stockpulse_recently_viewed", company_html)
 

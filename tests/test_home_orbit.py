@@ -8,6 +8,7 @@ import yaml
 
 from pipeline.db import init_db
 from pipeline.render import INDEX_TEMPLATE, _heat_class, _next_earnings, _orbit_companies, _sparkline_points, render_dashboard, _figures_html, _story_text
+from site_pages import page_text
 
 REQUIRED_IDS = ("globalSearchInput", "searchDropdown", "defaultDropdownContent", "liveSearchResults",
                 "recentlyViewedSection", "recentlyViewedGrid", "heroOrbitStage")
@@ -118,7 +119,7 @@ def _render_with(tmp_path, performance_data):
     init_db(db)
     out = tmp_path / "site" / "index.html"
     render_dashboard(output_path=str(out), db_path=db, performance_data=performance_data)
-    return Path(out).read_text(encoding="utf-8")
+    return page_text(out)
 
 
 def test_home_says_what_the_site_does(tmp_path):

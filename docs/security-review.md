@@ -444,3 +444,18 @@ Only you can do these, in GitHub or Cloudflare settings.
   statement, so deleting still works if migration 0005 isn't applied). Rows over two days old are deleted.
 - What's sent to Anthropic: the held tickers (no amounts) and the site's public stories and moves for
   them, with the prompt saying they're data. The article is shown as plain text (`textContent`).
+
+### 32. Shared styles and script as cached files (added 2026-12-20)
+- Every page used to carry the same 107 KB stylesheet and 95 KB script inline, so each of the 311 pages
+  was about 220 KB. They're now two files under `/assets/`, named after a hash of their contents and
+  served with `Cache-Control: public, max-age=31536000, immutable`. The portfolio page's own 265 KB of
+  code is a third file. A company page is now about 22 KB, and a browser downloads the shared parts once.
+- Each `<script src>` and the stylesheet `<link>` carries Subresource Integrity (`sha384`), so the
+  browser runs or applies a file only if it's byte for byte what the page was rendered with.
+- The policy now has `'self'` in `script-src` and `style-src` on every page (before, only the chart pages
+  had it in `script-src`). Everything else this site serves is JSON or images, sent with
+  `X-Content-Type-Options: nosniff`, which stops a browser from running it as a script, and the page's own
+  inline blocks are still allowed only by their hashes.
+- The swap is done after each page is rendered and only where the shared text appears exactly once in its
+  usual place, so a page can only lose inline code, never be broken by it. `tests/test_shared_assets.py`
+  checks the links, the hashes, the cache rule and the order scripts run in.

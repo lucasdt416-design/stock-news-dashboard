@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pipeline.db import init_db
 from pipeline.render import SHARED_MOBILE_JS, render_dashboard
+from site_pages import page_text
 
 
 def _site(tmp_path):
@@ -13,7 +14,7 @@ def _site(tmp_path):
     init_db(db)
     out = tmp_path / "site" / "index.html"
     render_dashboard(output_path=str(out), db_path=db, performance_data={})
-    return {p.name: p.read_text(encoding="utf-8") for p in out.parent.glob("*.html")}
+    return {p.name: page_text(p) for p in out.parent.glob("*.html")}
 
 
 def test_every_page_knows_which_symbols_can_be_followed(tmp_path):

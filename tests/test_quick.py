@@ -15,6 +15,7 @@ from pipeline.db import init_db
 from pipeline.render import (
     COMPARE_TEMPLATE, SHARED_CSS, SHARED_MOBILE_JS, _event_kind, _latest_results, _safe_url, render_dashboard,
 )
+from site_pages import page_text
 
 TODAY = date(2026, 12, 4)
 
@@ -141,7 +142,7 @@ def test_compare_page_has_its_controls_and_no_chart_library(site):
 
 @pytest.mark.parametrize("page", ["index", "news", "calendar", "company-nvda", "portfolio", "compare"])
 def test_every_page_has_the_palette(site, page):
-    html = (site / f"{page}.html").read_text(encoding="utf-8")
+    html = page_text(site / f"{page}.html")
     assert "const QuickLogic" in html and "const Quick =" in html and ".qk-dialog" in html
 
 

@@ -12,21 +12,32 @@ from pipeline.render import SECTOR_METADATA, render_dashboard
 
 
 @pytest.fixture(scope="module")
-def page(tmp_path_factory):
+def site_dir(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("portfolio")
     db = str(tmp / "t.db")
     init_db(db)
     render_dashboard(output_path=str(tmp / "site" / "index.html"), db_path=db, performance_data={})
-    return (tmp / "site" / "portfolio.html").read_text(encoding="utf-8")
+    return tmp / "site"
 
 
-def test_the_page_is_rendered_with_its_scripts_inline(page):
+@pytest.fixture(scope="module")
+def page(site_dir):
+    return (site_dir / "portfolio.html").read_text(encoding="utf-8")
+
+
+def test_the_page_loads_its_scripts_from_this_site_only(page, site_dir):
     assert "<title>StockPulse — Your portfolio</title>" in page
-    assert page.count("<script") == 2, "the theme script and one page script, nothing loaded from elsewhere"
-    assert " src=" not in re.sub(r"<link[^>]*>", "", page)
+    # The theme script and the page's data are inline; the shared script and the portfolio's own
+    # code are two files on this site, each pinned by its hash.
+    loaded = re.findall(r'<script src="([^"]+)" integrity="sha384-[^"]+" crossorigin="anonymous"></script>', page)
+    assert [re.sub(r"\.[0-9a-f]{16}\.", ".", u) for u in loaded] == ["/assets/app.js", "/assets/portfolio.js"]
+    assert page.count(" src=") == 2 and page.count("<script") == 4
+    code = (site_dir / loaded[1].lstrip("/")).read_text(encoding="utf-8")
+    assert code == portfolio_scripts()
     for name in PORTFOLIO_SCRIPTS:
         first_line = open(f"pipeline/{name}", encoding="utf-8").readline().strip()
-        assert first_line in page, name
+        assert first_line in code and first_line not in page, name
+    assert page.index("const PF_DATA") < page.index(loaded[1]), "the data is there before the code runs"
     assert "{% raw %}" not in page and "{%" not in page
 
 
