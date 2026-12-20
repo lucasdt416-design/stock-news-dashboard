@@ -219,7 +219,7 @@ QUICK_CSS = """
 
 
 COMPARE_BODY = """
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
       <section class="qc" id="qcRoot" aria-labelledby="qcTitle">
         <header class="qc-head">
           <h1 class="page-title" id="qcTitle">Compare</h1>

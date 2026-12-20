@@ -712,7 +712,7 @@ PORTFOLIO_BODY = """
           <button type="button" class="pf-link" data-click="pfToggleDetails" aria-expanded="false" aria-controls="pfDetails">Add when you bought and what you paid</button>
           <button type="button" class="pf-link" data-click="pfTogglePaste" aria-expanded="false" aria-controls="pfPasteBox">Paste a list</button>
           <button type="button" class="pf-link" data-click="pfPickFile">Import a file from your broker</button>
-          <input type="file" id="pfFile" accept=".csv,.tsv,.txt,text/csv,text/plain" data-change="pfReadFile" hidden>
+          <input type="file" id="pfFile" aria-label="Choose a holdings file" accept=".csv,.tsv,.txt,text/csv,text/plain" data-change="pfReadFile" hidden>
         </div>
         <p class="pf-note">Import reads the positions CSV from Fidelity, Schwab, Vanguard, E*Trade or Interactive Brokers, and Robinhood’s account activity report. The file stays in your browser.</p>
         <div class="pf-paste" id="pfPasteBox" hidden>
@@ -852,7 +852,7 @@ PORTFOLIO_RETURNS = """
         </div>
         <div class="pf-more-ways">
           <button type="button" class="pf-link" data-click="rtPickFile">Import your broker’s history file</button>
-          <input type="file" id="rtFile" accept=".csv,.tsv,.txt,text/csv,text/plain" data-change="rtReadFile" hidden>
+          <input type="file" id="rtFile" aria-label="Choose a trade history file" accept=".csv,.tsv,.txt,text/csv,text/plain" data-change="rtReadFile" hidden>
         </div>
         <p class="pf-note">Import reads a transaction history CSV with a date, a ticker, buy or sell, and shares, such as Robinhood’s account activity report or Fidelity’s and Schwab’s history downloads. The file is read in your browser and isn’t uploaded.</p>
         <p class="pf-status" id="rtStatus" role="status" aria-live="polite"></p>
@@ -901,7 +901,7 @@ def build_portfolio_template(shared_css: str, navigation_html: str, shared_js: s
   <div class="app-layout">
     """ + navigation_html + """
 
-    <main class="app-main">
+    <main class="app-main" id="main" tabindex="-1">
 """ + body + """
     </main>
   </div>
