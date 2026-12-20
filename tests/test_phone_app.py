@@ -12,6 +12,7 @@ import pytest
 from pipeline.db import init_db
 from pipeline.render import render_dashboard
 from scripts import send_alerts
+from site_pages import page_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -73,7 +74,7 @@ def test_the_service_worker_only_shows_alerts_and_only_opens_this_site():
 
 
 def test_the_alerts_section_is_on_the_portfolio_page(site):
-    page = (site / "portfolio.html").read_text(encoding="utf-8")
+    page = page_text(site / "portfolio.html")
     assert 'id="pfAlerts"' in page
     assert "function alOn" in page and "navigator.serviceWorker.register('/sw.js'" in page
 

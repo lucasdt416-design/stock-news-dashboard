@@ -16,6 +16,7 @@ from pipeline.render import (
     NEWS_TEMPLATE, SETTINGS_TEMPLATE,
     _company_url_for, _safe_url, _script_json, render_dashboard,
 )
+from site_pages import page_text
 
 TEMPLATES = [INDEX_TEMPLATE, ANALYTICS_TEMPLATE, NEWS_TEMPLATE, CALENDAR_TEMPLATE, ECONOMIC_TEMPLATE, COMPANY_TEMPLATE,
              COMPANY_PAGE_TEMPLATE, SETTINGS_TEMPLATE]
@@ -92,7 +93,7 @@ def test_every_inline_block_matches_the_policy_hash(site, page):
     policy = _policy_for(site, page)
     for pattern, directive in ((r"<script>(.*?)</script>", "script-src"), (r"<style>(.*?)</style>", "style-src")):
         blocks = re.findall(pattern, html, re.S)
-        assert blocks
+        assert blocks or directive == "style-src", "every page has its theme script inline"
         allowed = re.search(rf"{directive} ([^;]+)", policy).group(1)
         for block in blocks:
             digest = base64.b64encode(hashlib.sha256(block.encode("utf-8")).digest()).decode()
@@ -113,11 +114,19 @@ def test_headers_are_strict_and_short_enough_for_cloudflare(site):
     assert "\n/\n" in text and "\n/news\n" in text, "pretty URLs need rules too"
 
 
-def test_only_pages_with_charts_may_load_the_chart_library(site):
+def test_only_pages_with_charts_load_the_chart_library_and_every_page_loads_only_this_sites_files(site):
+    from pipeline.render import CHART_JS_URL
     for page in PAGES:
+        html = (site / f"{page}.html").read_text(encoding="utf-8")
         policy = _policy_for(site, page)
         script_src = next(d for d in policy.split("; ") if d.startswith("script-src"))
-        assert ("'self'" in script_src) == (page == "analytics" or page.startswith("company-")), page
+        style_src = next(d for d in policy.split("; ") if d.startswith("style-src"))
+        sources = re.findall(r'<script src="([^"]+)"', html)
+        assert (CHART_JS_URL in sources) == (page == "analytics" or page.startswith("company-")), page
+        # Scripts and the stylesheet come only from this site: the shared files and the chart library.
+        assert all(s == CHART_JS_URL or re.fullmatch(r"/assets/(app|portfolio)\.[0-9a-f]{16}\.js", s) for s in sources), sources
+        assert re.findall(r'<link rel="stylesheet" href="([^"]+)"', html)[0].startswith("/assets/site.")
+        assert "'self'" in script_src and "'self'" in style_src, page
         assert "cdn.jsdelivr.net" not in policy, page
 
 
@@ -131,9 +140,10 @@ def test_external_resources_carry_integrity_and_no_web_fonts_load(site):
         html = (site / f"{page}.html").read_text(encoding="utf-8")
         for tag in re.findall(r"<script[^>]*\ssrc=[^>]*>", html):
             assert 'integrity="sha384-' in tag and 'crossorigin="anonymous"' in tag, tag
+        for tag in re.findall(r"<link[^>]+stylesheet[^>]*>", html):
+            assert 'href="/assets/site.' in tag and 'integrity="sha384-' in tag and 'crossorigin="anonymous"' in tag, tag
         assert "fonts.googleapis.com" not in html
-        assert not re.search(r"<link[^>]+stylesheet", html)
-        assert "@font-face" not in html
+        assert "@font-face" not in html and "@font-face" not in page_text(site / f"{page}.html")
     assert not (site / "assets" / "fonts").exists()
 
 

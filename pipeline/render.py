@@ -15,7 +15,7 @@ import os
 import re
 import shutil
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 import yaml
 from jinja2 import Template
@@ -23,7 +23,7 @@ from markupsafe import Markup, escape
 from pipeline.earnings_recap import attach_reactions
 from pipeline.moves import build_deck
 from pipeline.normalize import clean_text
-from pipeline.portfolio_page import brief_data, build_portfolio_template, portfolio_data
+from pipeline.portfolio_page import brief_data, build_portfolio_template, portfolio_data, portfolio_scripts
 from pipeline.prices import write_price_files
 from pipeline.quick import QUICK_CSS, QUICK_JS, build_compare_template, quick_data, write_quick_data
 from pipeline.persist import (
@@ -7460,6 +7460,71 @@ def _safe_url(value: Any, fallback: str = "#") -> str:
     return text if SAFE_URL_PATTERN.fullmatch(text) else fallback
 
 
+# The styles and the script every page shares go in two files under /assets/, named after a hash of
+# what's in them. Each page then carries only its own part, and a browser that has opened one page
+# already has the rest: one download of about 200 KB instead of one with every page.
+ASSETS_DIR = "assets"
+EMPTY_STYLE_PATTERN = re.compile(r"\n?[ \t]*<style>\s*</style>")
+
+
+def _asset_url(stem: str, ext: str, text: str) -> str:
+    """/assets/<stem>.<hash>.<ext>: a new name whenever the contents change, so it can be cached for good."""
+    return f"/{ASSETS_DIR}/{stem}.{hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]}.{ext}"
+
+
+def _asset_attrs(url: str, text: str) -> str:
+    """The address plus Subresource Integrity, so the browser runs the file only if it's exactly this text."""
+    digest = base64.b64encode(hashlib.sha384(text.encode("utf-8")).digest()).decode("ascii")
+    return f'"{url}" integrity="sha384-{digest}" crossorigin="anonymous"'
+
+
+def _use_shared_files(html: str, css: str, css_url: str, js: str, js_url: str) -> str:
+    """A rendered page with the shared styles and script swapped for links to the shared files.
+
+    Each swap happens only where the page has the shared text exactly once, in its usual place;
+    otherwise the page keeps it inline, so a page can only ever get lighter, never broken."""
+    marker = "<style>\n" + css
+    if css and html.count(marker) == 1:
+        html = html.replace(marker, f'<link rel="stylesheet" href={_asset_attrs(css_url, css)}>\n  <style>\n', 1)
+        html = EMPTY_STYLE_PATTERN.sub("", html, count=1)
+    if js and html.count(js) == 1:
+        at = html.index(js)
+        start = html.rfind("<script>", 0, at)
+        if start != -1 and not html[start + len("<script>"):at].strip():
+            html = (html[:start] + f'<script src={_asset_attrs(js_url, js)}></script>\n  <script>'
+                    + html[start + len("<script>"):at] + html[at + len(js):])
+    return html
+
+
+EMPTY_SCRIPT_PATTERN = re.compile(r"\n?[ \t]*<script>\s*</script>")
+
+
+def _move_script_to_file(html: str, code: str, url: str) -> str:
+    """A page with one long run of its own code (already inside a <script> block) loaded from url instead.
+
+    The block is closed before the code and opened again after it, so everything still runs in the
+    same order. Nothing changes unless the code is in the page exactly once."""
+    if not code or html.count(code) != 1:
+        return html
+    html = html.replace(code, f'\n  </script>\n  <script src={_asset_attrs(url, code)}></script>\n  <script>\n', 1)
+    return EMPTY_SCRIPT_PATTERN.sub("", html)
+
+
+def _write_shared_files(site_dir: str, css: str, js: str) -> Tuple[str, str]:
+    """Writes the shared stylesheet and script to site/assets/, clearing older versions. Returns their URLs."""
+    folder = os.path.join(site_dir, ASSETS_DIR)
+    os.makedirs(folder, exist_ok=True)
+    for stale in glob.glob(os.path.join(folder, "*.css")) + glob.glob(os.path.join(folder, "*.js")):
+        os.remove(stale)
+    urls = []
+    for stem, ext, text in (("site", "css", css), ("app", "js", js)):
+        url = _asset_url(stem, ext, text)
+        with open(os.path.join(site_dir, url.lstrip("/")), "w", encoding="utf-8") as f:
+            f.write(text)
+        urls.append(url)
+    return urls[0], urls[1]
+
+
 def _inline_hashes(html: str) -> Dict[str, List[str]]:
     """SHA-256 source expressions for each inline script and style block in a rendered page."""
     def digest(block: str) -> str:
@@ -7475,12 +7540,16 @@ def _content_security_policy(html: str) -> str:
     """The policy for one rendered page. Inline code runs only if it matches this exact render."""
     hashes = _inline_hashes(html)
     script_sources = list(hashes["script"])
-    if CHART_JS_URL in html:
+    # Chart.js and the shared script are files on this site; 'self' lets them load.
+    if CHART_JS_URL in html or f'<script src="/{ASSETS_DIR}/' in html:
         script_sources.append("'self'")
+    style_sources = list(hashes["style"])
+    if f'<link rel="stylesheet" href="/{ASSETS_DIR}/' in html:
+        style_sources.append("'self'")
     return "; ".join([
         "default-src 'none'",
         "script-src " + " ".join(script_sources),
-        "style-src " + " ".join(hashes["style"]),
+        "style-src " + " ".join(style_sources),
         "img-src 'self' data:",
         "connect-src 'self'",
         # The web app manifest and the alerts service worker (/sw.js), both from this site only.
@@ -7564,6 +7633,8 @@ def _headers_file(policies: Dict[str, str], pattern_policies: Optional[Dict[str,
     for pattern, policy in (pattern_policies or {}).items():
         lines += [pattern, f"  Content-Security-Policy: {policy}", ""]
     # The service worker is checked for a new version on every visit, so a fix reaches everyone.
+    # The shared files are named after what's in them, so they never change and can be kept for a year.
+    lines += [f"/{ASSETS_DIR}/*", "  Cache-Control: public, max-age=31536000, immutable", ""]
     lines += ["/sw.js", "  Cache-Control: no-cache", "",
               "/manifest.webmanifest", "  Content-Type: application/manifest+json; charset=utf-8", ""]
     return "\n".join(lines)
@@ -7826,12 +7897,26 @@ def render_dashboard(
         ("compare.html", COMPARE_TEMPLATE, "company"),
     ]
 
+    # The styles and script every page shares, rendered once and written as two cached files.
+    shared_js = Template(SHARED_MOBILE_JS, autoescape=True).render(**common_context)
+    css_url, js_url = _write_shared_files(site_dir, SHARED_CSS, shared_js)
+
+    # The portfolio page's own code is the biggest single script, and the page people open every day
+    # once it's on their home screen, so it gets a cached file of its own too.
+    pf_code = portfolio_scripts()
+    pf_url = _asset_url("portfolio", "js", pf_code)
+    with open(os.path.join(site_dir, pf_url.lstrip("/")), "w", encoding="utf-8") as f:
+        f.write(pf_code)
+
+    def finish(html: str) -> str:
+        return _move_script_to_file(_use_shared_files(html, SHARED_CSS, css_url, shared_js, js_url), pf_code, pf_url)
+
     policies: Dict[str, str] = {}
     for fname, tmpl_str, active_page in pages:
         tmpl = Template(tmpl_str, autoescape=True)
         ctx = dict(common_context)
         ctx["active_page"] = active_page
-        rendered = tmpl.render(**ctx)
+        rendered = finish(tmpl.render(**ctx))
         policies[fname] = _content_security_policy(rendered)
 
         out_file = os.path.join(site_dir, fname)
@@ -7852,7 +7937,7 @@ def render_dashboard(
         co_perf = perf_companies.get(sym)
         ctx["company_perf_json"] = _script_json({"companies": {sym: co_perf}} if co_perf else {})
         ctx["has_perf"] = bool(co_perf and (co_perf.get("target") or {}).get("series"))
-        rendered = page_tmpl.render(**ctx)
+        rendered = finish(page_tmpl.render(**ctx))
         company_policies.add(_content_security_policy(rendered))
         with open(os.path.join(site_dir, f"company-{_company_slug(sym)}.html"), "w", encoding="utf-8") as f:
             f.write(rendered)

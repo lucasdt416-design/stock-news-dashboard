@@ -156,6 +156,10 @@ def test_rendered_site_contains_only_intended_files():
                 # The chart library, copied byte for byte from pipeline/vendor and pinned by its hash.
                 assert path.read_bytes() == Path(CHART_JS_FILE).read_bytes()
                 continue
+            if path.parent == Path(site) / "assets":
+                # The shared stylesheet and scripts, named after a hash of their contents.
+                assert re.fullmatch(r"(site|app|portfolio)\.[0-9a-f]{16}\.(css|js)", path.name), path.name
+                continue
             assert path.suffix in {".html", ".woff2", ""}, path.name
             assert path.suffix or path.name == "_headers", path.name
             assert not re.search(r"\.(db|sqlite|env|map|log|bak)$", path.name)
