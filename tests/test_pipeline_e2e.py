@@ -5,7 +5,7 @@ functions accept their expected keyword and positional arguments, ensuring that
 any signature drift or parameter mismatch is detected before deployment.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -41,6 +41,12 @@ from pipeline.render import render_dashboard
 from pipeline.score import score_items
 from pipeline.summarize import summarize_items
 
+
+
+# Dates a few days before today: the pruning step drops anything over 90 days old, so fixed dates
+# would make this test fail once they aged past that.
+DAY = (date.today() - timedelta(days=5)).isoformat()
+DAY_BEFORE = (date.today() - timedelta(days=6)).isoformat()
 
 class TestPipelineEndToEnd(unittest.TestCase):
     """Test full pipeline stages and signature compatibility."""
@@ -124,9 +130,9 @@ class TestPipelineEndToEnd(unittest.TestCase):
                 "ticker": "NVDA",
                 "company_name": "NVIDIA Corporation",
                 "form": "8-K",
-                "filing_date": "2026-09-15",
-                "report_date": "2026-09-15",
-                "acceptance_date_time": "2026-09-15 17:00:00",
+                "filing_date": DAY,
+                "report_date": DAY,
+                "acceptance_date_time": f"{DAY} 17:00:00",
                 "accession_number": "0001045810-26-000001",
                 "primary_doc_name": "nvda-8k.htm",
                 "primary_doc_description": "Current Report Item 1.01",
@@ -138,7 +144,7 @@ class TestPipelineEndToEnd(unittest.TestCase):
                 "company_name": "NVIDIA Corporation",
                 "headline": "NVIDIA and TSMC Expand Next-Gen Packaging Architecture",
                 "url": "https://nvidianews.nvidia.com/releases/next-gen-packaging",
-                "published_date": "2026-09-15",
+                "published_date": DAY,
                 "content": "NVIDIA today announced expanded co-development with key partner TSM.",
             },
             {
@@ -147,7 +153,7 @@ class TestPipelineEndToEnd(unittest.TestCase):
                 "company_name": "Advanced Micro Devices",
                 "headline": "AMD Unveils New MI350 AI Accelerator Architecture",
                 "url": "https://finance.yahoo.com/news/amd-mi350-launch",
-                "published_date": "2026-09-14",
+                "published_date": DAY_BEFORE,
                 "summary": "AMD targets increased cloud workload share.",
             },
         ]
@@ -264,9 +270,9 @@ class TestPipelineEndToEnd(unittest.TestCase):
                 "ticker": "NVDA",
                 "company_name": "NVIDIA",
                 "form": "8-K",
-                "filing_date": "2026-09-15",
-                "report_date": "2026-09-15",
-                "acceptance_date_time": "2026-09-15 17:00:00",
+                "filing_date": DAY,
+                "report_date": DAY,
+                "acceptance_date_time": f"{DAY} 17:00:00",
                 "accession_number": "0001045810-26-000001",
                 "primary_doc_name": "nvda-8k.htm",
                 "primary_doc_description": "Current Report",

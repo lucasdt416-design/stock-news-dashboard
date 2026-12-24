@@ -157,7 +157,7 @@ def _big_site(tmp_path, count=120):
             items.append({"item_uid": f"{i}-{n}", "ticker": f"C{i:03d}", "company_name": f"Company {i}",
                           "source": "sec_edgar", "source_label": "SEC EDGAR", "source_type": "regulatory_filing",
                           "headline": f"Company {i} filing {n}", "summary": "Revenue rose 5% to $2 billion.",
-                          "url": f"https://www.sec.gov/{i}/{n}", "published_date": f"2026-{10 if n < 6 else 8}-{n + 1:02d}",
+                          "url": f"https://www.sec.gov/{i}/{n}", "published_date": f"2026-{10 if n < 6 else 8:02d}-{n + 1:02d}",
                           "form_or_type": "8-K", "category": "Earnings & Financials", "score": float(n % 10)})
     save_news_items(items, db_path=db)
     out = tmp_path / "site" / "index.html"
